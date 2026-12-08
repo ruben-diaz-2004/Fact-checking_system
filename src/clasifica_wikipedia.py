@@ -17,7 +17,8 @@ Dos modos:
 Las respuestas se guardan en un CSV según llegan: se puede interrumpir con Ctrl+C
 y retomar, y lo ya clasificado en la validación no se vuelve a pedir.
 
-La clave de la API se lee del archivo .env:  UC3M_API_KEY=sk-...
+La clave de la API se lee de la variable de entorno UC3M_LLM_KEY o, si no está
+definida, del archivo .env de la raíz (que no se sube a GitHub):  UC3M_LLM_KEY=sk-...
 
 Entrada:  data/processed/wikipedia.jsonl
           data/etiquetas_wikipedia.csv   (para --validacion)
@@ -31,6 +32,7 @@ Uso:
 import argparse
 import csv
 import json
+import os
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
@@ -72,10 +74,19 @@ Article (beginning): {texto}"""
 
 
 def leer_clave():
-    for linea in (RAIZ / ".env").read_text(encoding="utf-8").splitlines():
-        if linea.startswith("UC3M_API_KEY="):
-            return linea.split("=", 1)[1].strip()
-    raise SystemExit("No encuentro UC3M_API_KEY en el archivo .env")
+    # Primero la variable de entorno UC3M_LLM_KEY (export UC3M_LLM_KEY=sk-...).
+    # Si no está, el archivo .env de la raíz (también vale el nombre antiguo, UC3M_API_KEY).
+    clave = os.environ.get("UC3M_LLM_KEY", "").strip()
+    if clave:
+        return clave
+    ruta = RAIZ / ".env"
+    if ruta.exists():
+        for linea in ruta.read_text(encoding="utf-8").splitlines():
+            nombre, _, valor = linea.partition("=")
+            if nombre.strip() in ("UC3M_LLM_KEY", "UC3M_API_KEY") and valor.strip():
+                return valor.strip()
+    raise SystemExit("Falta la clave del LLM: define la variable de entorno UC3M_LLM_KEY "
+                     "(export UC3M_LLM_KEY=sk-...) o ponla en el archivo .env")
 
 
 def principio(texto, n=PALABRAS_INTRO):

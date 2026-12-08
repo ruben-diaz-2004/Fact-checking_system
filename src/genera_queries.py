@@ -16,8 +16,9 @@ Prompt de la tanda 2 ajustado con lo visto al revisar la tanda 1:
 pedir lo concreto del fragmento (no el tema general del personaje) y no
 inventar nada que no esté en el texto.
 
-La clave de la API se lee del archivo .env (que no se sube a GitHub):
-    UC3M_API_KEY=sk-...
+La clave de la API se lee de la variable de entorno UC3M_LLM_KEY o, si no está
+definida, del archivo .env (que no se sube a GitHub); ver leer_clave en
+clasifica_wikipedia.py.
 
 Entrada:  data/processed/chunks.jsonl
 Salida:   data/processed/queries_candidatas_t{N}.jsonl
@@ -35,6 +36,8 @@ from pathlib import Path
 
 import requests
 import urllib3
+
+from clasifica_wikipedia import leer_clave   # clave del LLM (UC3M_LLM_KEY)
 
 # El servidor usa un certificado propio (por eso el -k en el curl del enunciado)
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
@@ -65,13 +68,6 @@ Answer only with JSON: {{"on_topic": true or false, "query": "..."}}
 
 Passage:
 {texto}"""
-
-
-def leer_clave():
-    for linea in Path(".env").read_text(encoding="utf-8").splitlines():
-        if linea.startswith("UC3M_API_KEY="):
-            return linea.split("=", 1)[1].strip()
-    raise SystemExit("No encuentro UC3M_API_KEY en el archivo .env")
 
 
 def preguntar_llm(prompt, modelo, clave):

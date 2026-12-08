@@ -19,7 +19,8 @@ son de mitología, y así cada afirmación verdadera o falsa tiene su prueba con
 
 Todas las candidatas hay que revisarlas a mano antes de usarlas, como las queries.
 
-La clave de la API se lee del archivo .env (que no se sube a GitHub).
+La clave de la API se lee de la variable de entorno UC3M_LLM_KEY (o del archivo .env,
+que no se sube a GitHub); ver leer_clave en clasifica_wikipedia.py.
 
 Entrada:  data/queries.jsonl, data/processed/chunks.jsonl
 Salida:   data/processed/afirmaciones_candidatas.jsonl   (todas las candidatas)
