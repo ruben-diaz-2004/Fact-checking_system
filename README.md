@@ -44,7 +44,7 @@ Dos rasgos propios del tema:
 |---|---|---|
 | Lun 16 nov, 23:59 | Grupo, aplicación y repositorio en Aula Global | Hecho |
 | Jue 19 nov, 23:59 | **Hito 1**: corpus, preprocesado y baselines TF-IDF y BM25 | Entregado: rama `main`, resumen en `MILESTONE_1.md` |
-| Vie 4 dic, 23:59 | **Hito 2**: sistema RAG con LLM de pesos abiertos y base de datos vectorial | Hecho en la rama `desarrollo`: recuperación densa e híbrida, verificador y evaluación en `notebooks/hito2.ipynb`. Falta el resumen `MILESTONE_2.md` y llevarlo a `main` |
+| Vie 11 dic, 23:59 | **Hito 2**: sistema RAG con LLM de pesos abiertos y base de datos vectorial | Hecho en la rama `desarrollo`: recuperación densa e híbrida, verificador y evaluación en `notebooks/hito2.ipynb`. Resumen en `MILESTONE_2.md`; falta llevarlo a `main` |
 | Vie 18 dic, 23:59 | **Hito 3**: extensión (modelado de tópicos o LoRA/QLoRA) | — |
 | Enero | Entrega final (informe y código) y presentación | — |
 
@@ -215,7 +215,7 @@ Librerías principales:
 **Clave del LLM de la UC3M.** Hace falta para todo lo que llama al LLM: generar queries y afirmaciones, clasificar los artículos de Wikipedia y, en el Hito 2, el propio verificador (el notebook la lee en la sección 2). Crea un fichero `.env` en la raíz con:
 
 ```
-UC3M_API_KEY=sk-...
+UC3M_LLM_KEY=sk-...
 ```
 
 La clave es la del enunciado del proyecto. El `.env` está en el `.gitignore`: **nunca se sube**, porque el repositorio es público. El servidor (`https://yiyuan.tsc.uc3m.es/api/generate`) usa un certificado que no se puede verificar, así que las peticiones van con `verify=False`. Modelos disponibles: `llama3.1:8b`, `qwen3:8b` y `gemma3:4b`.
@@ -555,281 +555,93 @@ Motivos de descarte: query ambigua, porque el mismo episodio se cuenta en muchos
 
 ## 10. Hito 1: baseline de recuperación
 
-Todo está en `notebooks/hito1.ipynb`, que además explica en detalle cómo se construyeron el corpus (sección 1) y las queries (sección 2).
+Detalle en `notebooks/hito1.ipynb` y `MILESTONE_1.md`. Se indexan **fragmentos** y se evalúa por **documento** (cada documento puntúa con su mejor fragmento), con Recall@5, @10, @50 y @100 y MRR@10, e intervalos *bootstrap* del 95 % (2.000 remuestreos de las 84 queries).
 
-**Recuperación**:
-- Se indexan **fragmentos** y se evalúa por **documento**: para pedir *k* documentos se recuperan 20·*k* fragmentos (como mínimo 200), cada documento puntúa con **su mejor fragmento** y aparece una sola vez.
-- El **IDF se calcula sobre los fragmentos**.
-- **TF-IDF con similitud coseno**: Gensim, `TfidfModel` con sus valores por defecto (frecuencia sin transformar, IDF log₂(N/df) y vectores normalizados) y `SparseMatrixSimilarity`.
-- **BM25**: librería **`bm25s`**, variante **Lucene**, **k1 = 1,5** y **b = 0,75**.
-- Los dos métodos usan el mismo diccionario, así que ven exactamente los mismos términos.
-
-**Métricas**: Recall@5, @10, @50 y @100 y MRR@10, con **intervalos de confianza del 95 % por *bootstrap*** (2.000 remuestreos de las queries) y **comparaciones emparejadas** entre sistemas. Una diferencia se considera clara si el intervalo de la diferencia no incluye el 0.
-
-**Elección del preprocesado**:
-- **12 variantes** (N-gramas sí/no × `no_below` 1/2/4 × `no_above` 0,5/0,1). Ninguna mejora a la más simple. Los **N-gramas** empeoran con BM25 en las tres métricas, y claramente en las tres combinaciones con más filtros. El **filtro por frecuencia documental** quita justo las palabras raras que mejor identifican un documento: con `no_below=2` desaparece *opuntii*, que solo está en el fragmento relevante de su query. **Se queda sin N-gramas y sin filtro.**
-- **Normalización**: se probó transcribir las letras nórdicas (*ð*, *þ*, *æ*…) y aplicar *stemming* (Snowball, NLTK). Las letras nórdicas no cambian nada (casi todos esos términos son ligaduras latinas de las traducciones antiguas, como *æther*). El *stemming* **sube Recall@10** (+0,024 con BM25 y +0,036 con TF-IDF, con intervalos que empiezan justo en 0), **pero no el MRR**. La regla fijada antes de ejecutar exigía una mejora clara del MRR de BM25, así que **no se adopta**; queda para volver a probarlo en el Hito 2.
-- **k1 y b de BM25**: en el barrido (k1 ∈ {0,5; 1,2; 1,5; 2}, b ∈ {0; 0,5; 0,75; 1}) ninguna combinación se separa claramente de la de por defecto, así que se mantiene.
-
-**Resultados** (84 queries; entre corchetes, el intervalo del 95 %):
-
-| Métrica | TF-IDF | BM25 | BM25 − TF-IDF |
-|---|---|---|---|
-| Recall@5 | 0,774 [0,679; 0,857] | **0,810** [0,726; 0,893] | +0,036 [−0,024; 0,095] |
-| Recall@10 | 0,821 [0,738; 0,893] | **0,845** [0,762; 0,917] | +0,024 [−0,024; 0,071] |
-| Recall@50 | 0,917 [0,857; 0,976] | **0,952** [0,905; 0,988] | +0,036 [0,000; 0,083] |
-| Recall@100 | 0,952 [0,905; 0,988] | **0,976** [0,940; 1,000] | +0,024 [0,000; 0,060] |
-| MRR@10 | 0,558 [0,473; 0,644] | **0,645** [0,561; 0,733] | +0,087 [0,027; 0,152] |
-
-BM25 es **claramente mejor solo en MRR**: los dos encuentran el documento en un número parecido de queries, pero BM25 lo coloca más arriba. Con BM25, el documento relevante está entre los 100 primeros en el 98 % de las queries, lo que es buena base para una etapa de reordenación (*reranker*; no se ha probado aún, sección 14).
-
-**Comprobación con 87 queries** (las 84 más q024, q030 y q117, las tres descartadas por genéricas al ver que fallaban): BM25 mantiene la ventaja clara en MRR (+0,084 [0,023; 0,145]) y la gana también en Recall@50 (+0,046 [0,011; 0,092]) por una sola query, q024. Su Recall@10 baja 0,029 (a 0,816) y su MRR 0,022 (a 0,623). La elección de BM25 no cambia.
-
-Por fuente (Recall@10 con BM25): clásicos 0,71, WHE 1,00, Wikipedia 0,96 y YouTube 0,81. Los clásicos son la única fuente claramente más difícil. Las queries reescritas a mano también son más difíciles que las del LLM (con BM25, MRR de 0,46 frente a 0,70), y 12 de las 20 son de los clásicos.
-
-**Análisis de errores**: los dos métodos fallan en 12 de las 84 queries, 8 de ellas de los clásicos, pero solo 2 quedan fuera de los 100 primeros con los dos. Las causas:
-1. **Gana otro documento del mismo tema** (la más frecuente). Por ejemplo, los artículos de Wikipedia de *Phaethon*, *Lethe* o *Diomedes* ganan al libro de Ovidio o de la *Ilíada* del que sale la query. Muchas veces lo devuelto también serviría, pero la evaluación *known-item* solo cuenta el documento de origen.
-2. **La query usa otras palabras que el texto**: "islands of the blessed" frente a *Fortunate Isles*, "the love goddess" frente a *Aphrodite*. Son justo las tres que quedan más lejos (dos fuera de los 100 primeros y una en el puesto 99).
-3. **Queries demasiado generales**, que encajan con muchos documentos ("Norse mythology vs nature worship"). Las tres que había se descartaron en la segunda revisión (sección 9).
-4. **El lematizador no une las formas**: en una query, spaCy deja *gods* y *giants* en plural.
-
-**Configuración final del baseline**: lemas de spaCy con el título delante, sin N-gramas, sin filtro por frecuencia documental, sin normalización, y BM25 (`bm25s`, Lucene, k1 = 1,5, b = 0,75).
+- **Preprocesado elegido** entre 12 variantes: lemas de spaCy con el título delante, sin N-gramas, sin filtro por frecuencia documental y sin *stemming* (sube Recall@10 pero no el MRR, y la regla fijada de antemano exigía el MRR).
+- **BM25** (`bm25s`, Lucene, k1 = 1,5, b = 0,75) es claramente mejor que TF-IDF solo en MRR: 0,645 frente a 0,558. Recall@10: 0,845 frente a 0,821.
+- **Fallos**: los dos métodos fallan en 12 de las 84 queries (8 de los clásicos). La causa más frecuente es que gana otro documento del mismo tema; después, que la query usa otras palabras que el texto.
 
 ---
 
 ## 11. Hito 2: recuperación densa e híbrida
 
-Todo está en las secciones 1.1 a 1.6 de `notebooks/hito2.ipynb`. Se usan **los mismos fragmentos, las mismas 84 queries y las mismas métricas que en el Hito 1** (Recall@5, @10, @50 y @100 y MRR@10, de fragmentos a documentos, con intervalos *bootstrap* del 95 % y diferencias emparejadas), para que la comparación con BM25 sea justa. Primero se reconstruye BM25 y salen exactamente las cifras del Hito 1.
+Detalle en las secciones 1.1 a 1.10 de `notebooks/hito2.ipynb` y en `MILESTONE_2.md`. Mismos fragmentos, queries y métricas que en el Hito 1.
 
-**Modelos de *embeddings*.** Se comparan dos:
+- **Embeddings**: `intfloat/multilingual-e5-base` (768 dim., 512 *tokens*, con los prefijos `query: ` y `passage: `), elegido porque las afirmaciones pueden llegar en español y el corpus está en inglés; y `BAAI/bge-small-en-v1.5` (solo inglés) para comparar. Con 512 *tokens* se trunca el 5,7 % de los fragmentos con e5 y el 2,9 % con bge.
+- **Base vectorial**: Chroma (HNSW, coseno), con los datos para citar. La búsqueda aproximada da prácticamente las mismas métricas que la exacta.
+- **Híbrida**: *Reciprocal Rank Fusion* (c = 60, sin ajustar) de BM25 y e5. BM25 y e5 fallan en queries distintas.
 
-| Modelo | Idiomas | Dimensión | Longitud máxima | Por qué |
-|---|---|---|---|---|
-| `intfloat/multilingual-e5-base` (**e5**) | ~100, entre ellos inglés y español | 768 | 512 *tokens* | Las afirmaciones pueden llegar en español y el corpus está en inglés: con un modelo multilingüe no hace falta traducir |
-| `BAAI/bge-small-en-v1.5` (**bge**) | solo inglés | 384 | 512 *tokens* | Para medir si ser multilingüe cuesta algo con queries en inglés |
+| Variante | Recall@5 | Recall@10 | Recall@50 | Recall@100 | MRR |
+|---|---|---|---|---|---|
+| TF-IDF (baseline Hito 1) | 0,774 | 0,821 | 0,917 | 0,952 | 0,558 |
+| BM25 (baseline Hito 1) | 0,810 | 0,845 | 0,952 | 0,976 | 0,645 |
+| e5 + Chroma | 0,810 | 0,917 | 0,964 | 0,964 | 0,651 |
+| bge + Chroma | 0,821 | 0,869 | 0,940 | 0,952 | 0,624 |
+| **Híbrida BM25 + e5** | **0,845** | **0,917** | **0,976** | **0,976** | **0,729** |
 
-Se usan como recomiendan sus autores: e5 con los prefijos `query: ` y `passage: `, y bge con la instrucción *"Represent this sentence for searching relevant passages: "* delante de la query. Como en BM25, a cada fragmento se le pone delante el título de su documento. Los vectores se normalizan, así que la similitud coseno y el producto escalar ordenan igual. Con 512 *tokens* caben casi todos los fragmentos enteros: se cortan el 5,7 % con e5 y el 2,9 % con bge (el tokenizador multilingüe parte más las palabras, sobre todo los nombres griegos y nórdicos).
-
-**Base de datos vectorial: Chroma**, guardada en disco, con cada vector, su texto y los datos para citar (sección 7). Busca con un índice HNSW, que es aproximado: se comprobó repitiendo la búsqueda de forma exacta (producto escalar con todos los vectores) y las métricas quedan prácticamente iguales (el MRR de e5 cambia en la tercera cifra: 0,651 frente a 0,657).
-
-**Resultados** (84 queries; entre corchetes, el intervalo del 95 %):
-
-| Métrica | BM25 | e5 | bge | híbrida (BM25 + e5) |
-|---|---|---|---|---|
-| Recall@5 | 0,810 [0,726; 0,893] | 0,810 [0,726; 0,893] | 0,821 [0,738; 0,905] | **0,845** [0,774; 0,917] |
-| Recall@10 | 0,845 [0,762; 0,917] | **0,917** [0,857; 0,964] | 0,869 [0,798; 0,940] | **0,917** [0,857; 0,976] |
-| Recall@50 | 0,952 [0,905; 0,988] | 0,964 [0,917; 1,000] | 0,940 [0,881; 0,988] | **0,976** [0,940; 1,000] |
-| Recall@100 | **0,976** [0,940; 1,000] | 0,964 [0,917; 1,000] | 0,952 [0,905; 0,988] | **0,976** [0,940; 1,000] |
-| MRR@10 | 0,645 [0,561; 0,733] | 0,651 [0,566; 0,736] | 0,624 [0,541; 0,712] | **0,729** [0,650; 0,807] |
-| Tiempo por query | ~1 ms | ~30 ms | ~25 ms | ~35 ms |
-
-- **e5 frente a BM25**: mejor en Recall@10 (+0,071 [0,000; 0,155], justo en el límite de ser clara), pero igual en Recall@5 y MRR. Lo que gana son documentos que BM25 dejaba entre los puestos 11 y 50.
-- **bge, solo en inglés, no mejora a BM25 en nada** y queda por debajo de e5 en todo. Ser multilingüe no le cuesta nada a e5. **Se elige e5.**
-- **e5 y BM25 se complementan.** Los dos aciertan (documento en el top 10) en 68 queries y fallan en 4, pero en 12 acierta solo uno: **9 solo e5 y 3 solo BM25**. e5 gana justo donde fallaba el Hito 1, con paráfrasis de los clásicos: *"the islands of the blessed"* (q022) pasa de no estar entre los 100 primeros con BM25 al puesto 4; *"gods flee to Egypt…"* (q084), del 30 al 1. BM25 sigue ganando con palabras raras y exactas: en q002, *opuntii* solo está en el fragmento relevante, y e5, que no conoce la palabra, devuelve *Ops*, *Opora* y *Opis*.
-- **Búsqueda híbrida con *Reciprocal Rank Fusion***: cada fragmento suma, por cada método que lo recupera, 1 / (c + puesto), y se ordena por esa suma. No hace falta poner en la misma escala la puntuación de BM25 y la similitud coseno, y premia a los fragmentos que los dos métodos ven arriba. Se usa **c = 60**, el valor de sus autores (Cormack et al., 2009), sin ajustarlo con nuestras queries. Se fusionan los **fragmentos** (los 2.000 primeros de cada método), porque es lo que se le pasa al LLM, y después se pasa a documentos.
-- **La híbrida es la mejor en todo**, y sobre todo en MRR: +0,085 [0,041; 0,132] frente a BM25 y +0,078 [0,014; 0,147] frente a e5, las dos claras. Mantiene los aciertos exclusivos de cada método y sube el documento que los dos ven arriba. Cuesta lo mismo que e5 solo.
-
-**Decisión: el sistema recupera con la búsqueda híbrida BM25 + e5** (RRF, c = 60).
-
-**Los fragmentos cortados no explican los fallos**: solo 1 de los 84 fragmentos de origen de las queries no le cabe entero a e5, y además lo acierta. Por eso no se ha añadido un segundo vector para el final de los fragmentos largos (queda como limitación).
+La híbrida mejora a BM25 en MRR (+0,085 [0,041; 0,132]) y en Recall@10 (+0,071 [0,012; 0,131]). Con los documentos equivalentes anotados a mano en las queries que fallaban (`data/queries_equivalentes.jsonl`), BM25, e5 y la híbrida quedan casi igual en Recall@10 y la ventaja de e5 desaparece. **Decisión: búsqueda híbrida BM25 + e5.**
 
 ---
 
 ## 12. Hito 2: el verificador (generación)
 
-Secciones 2.1 a 2.3 de `notebooks/hito2.ipynb`, que contienen todo el código del verificador (búsqueda de pruebas, prompt, llamada al LLM, lectura del JSON y formato de la respuesta) y ejemplos ejecutados. El esquema está en la sección 2 de este README.
+Código y ejemplos en las secciones 2.1 a 2.3 de `notebooks/hito2.ipynb`; el esquema está en la sección 2 de este README.
 
-**Decisiones de diseño:**
-
-- **Solo con las pruebas.** El prompt pide usar únicamente los fragmentos, no lo que el LLM sepa. Para decir *falso* hace falta que un fragmento diga lo contrario; que un dato no aparezca no basta: eso es *sin información*.
-- **Cuando no hay información, el sistema no responde**: el usuario recibe una frase fija ("no he encontrado información en las fuentes…") y no la explicación del LLM, que podría rellenar con lo que sabe.
-- **5 fragmentos, como mucho 2 por documento**, numerados del [1] al [5], cada uno con su título y su tipo de fuente. Ocupan unos 2.000 *tokens*; se pide una ventana de contexto de 8.192 (`num_ctx`). No hemos podido comprobar directamente que el servidor respete ese valor, pero el LLM cita a menudo los fragmentos [4] y [5], así que le llegan.
-- **El prompt, los fragmentos y el JSON van en inglés**, que es lo que mejor manejan estos modelos; solo la explicación va en el idioma de la afirmación, que se detecta con `langdetect` (español o inglés, el más probable de los dos) y se le indica al LLM.
-- **Salida en JSON** (opción `format: json` del servidor) con temperatura 0, para leer el veredicto y las citas sin ambigüedad, evaluarlos automáticamente y que las respuestas sean reproducibles. Las citas que no existen (números fuera de 1-5) se descartan. Con `qwen3:8b` se desactiva el modo de razonamiento (`think: false`).
-
-**Un primer prompt que no bastaba (sección 2.2).** Con un prompt que definía los tres veredictos y pedía el JSON, `llama3.1:8b` acertaba las verdaderas y falsas de prueba, pero respondía **falso** a las dos afirmaciones sin información (un mito mesopotámico y un detalle inventado sobre Aquiles), aunque su propia explicación decía que los fragmentos no lo mencionaban, y citaba fragmentos que no probaban nada. Es el peor error posible: desmentir lo que no se puede comprobar.
-
-**El prompt final (`PROMPT_V2`, sección 2.3)** cambia dos cosas:
-
-1. **Primero la prueba y después el veredicto**: el LLM debe copiar en un campo `evidence` la frase de los fragmentos que habla del mismo dato que la afirmación, o dejarlo vacío si no hay ninguna. Como el LLM escribe la respuesta en orden, el veredicto se apoya en lo que acaba de copiar. Las instrucciones van en pasos y después de las pruebas.
-2. **Una regla fija en el código: sin prueba no hay veredicto.** Si el LLM dice *verdadero* o *falso* y deja la prueba vacía, el veredicto pasa a *sin información*.
-
-Además se comprueba si la frase copiada está de verdad en los fragmentos (*prueba literal*), para medir si el LLM se inventa las pruebas, y se le enseña al usuario. Con este prompt, los cinco ejemplos salen bien. El ajuste se hizo solo con esos cinco ejemplos; la evaluación con las 250 afirmaciones (sección 13) dice si funciona en general.
-
-<details>
-<summary><b>El prompt final completo</b></summary>
-
-```text
-You are a fact-checker for Greek, Roman and Norse mythology.
-Decide whether the claim is true or false using ONLY the evidence passages below. Do not use your own knowledge.
-
-Evidence passages:
-
-{pruebas}
-
-Claim: {afirmacion}
-
-Follow these steps:
-1. Find the key detail of the claim (who did what, whose son, which place...).
-2. Look for a sentence in the passages about that same detail and copy it exactly in "evidence". If no passage talks about that detail, leave "evidence" empty (""), even if the passages mention the same characters.
-3. Decide the verdict:
-   - "true": the evidence says the same as the claim.
-   - "false": the evidence says something incompatible with the claim (for example, a different father, place or event).
-   - "not_enough_info": "evidence" is empty. A detail that is not mentioned is "not_enough_info", never "false".
-4. Write a short explanation (one or two sentences) in {idioma}, based only on the passages.
-5. In "citations", give the numbers of the passages the evidence comes from (an empty list for "not_enough_info").
-
-Answer only with JSON: {"evidence": "...", "verdict": "true" or "false" or "not_enough_info", "explanation": "...", "citations": [...]}
-```
-
-Cada fragmento entra en `{pruebas}` como `[n] "título" (tipo de fuente)` seguido de su texto.
-</details>
+- **Solo con las pruebas**: 5 fragmentos (como mucho 2 por documento), numerados, en el prompt. Para decir *falso* hace falta que un fragmento diga lo contrario; que un dato no aparezca es *sin información*.
+- **Temperatura 0 y salida JSON** con `qwen3:8b` (modo de razonamiento desactivado). Las citas inexistentes se descartan y se cuentan.
+- **Idioma**: el prompt va en inglés y la explicación en el idioma de la afirmación (`langdetect`).
+- **Prompt final (`PROMPT_V2`)**: el LLM copia primero la frase de las pruebas (`evidence`) y después da el veredicto. Un primer prompt hacía que `llama3.1:8b` respondiera *falso* a lo que no podía comprobar. **Regla en el código: sin frase de prueba no hay veredicto**, y pasa a *sin información* (con una frase fija para el usuario).
+- El prompt se ajustó con 5 afirmaciones que forman parte de las 250 de evaluación, sin conjunto de validación aparte.
 
 ---
 
 ## 13. Hito 2: evaluación de la generación
 
-Sección 3 de `notebooks/hito2.ipynb`.
+Sección 3 del notebook (afirmaciones y modelos) y sección 4 (requisitos funcionales).
 
-### 13.1. Las afirmaciones de evaluación
+- **250 afirmaciones con veredicto conocido** (`data/afirmaciones.jsonl`): 102 verdaderas, 102 falsas (un dato cambiado) y 46 sin información; 200 en inglés y 50 en español. Las generó `llama3.1:8b` a partir de los fragmentos de las queries y se revisaron todas a mano (208 candidatas: 126 se mantienen, 74 se corrigen y 8 se descartan). Son 118 familias independientes, no 250.
+- **Resultados** (`qwen3:8b`; IC 95 % entre corchetes):
 
-Las 84 queries del Hito 1 sirven para evaluar la búsqueda, pero no los veredictos: describen un pasaje, no afirman nada verdadero o falso. Para evaluar el verificador se creó un conjunto de **afirmaciones con su veredicto correcto conocido**, en tres pasos:
-
-1. **Generación con `llama3.1:8b`** (`src/genera_afirmaciones.py`):
-   - **Verdaderas y falsas**: para el fragmento de origen de cada una de las 84 queries, el LLM escribe un hecho que el fragmento afirma y el mismo hecho con **un solo dato cambiado** (un nombre, una relación, un lugar, un número o una acción), de modo que el fragmento lo desmiente. Así cada una tiene su prueba y su documento conocidos.
-   - **Sin información**, de dos tipos: 20 hechos de **otras mitologías** (2 de cada una de 10: egipcia, mesopotámica, hindú, azteca, maya, china, japonesa, celta, eslava y yoruba), que el corpus no cubre, y 20 **detalles inventados** sobre personajes de nuestras mitologías (un objeto, un lugar o un compañero con nombre inventado), que ningún texto menciona.
-2. **Revisión a mano** de las 208 candidatas, una a una junto a su fragmento (`data/revision_afirmaciones.csv`, con la decisión y el motivo):
-
-   | | Mantener | Editar | Descartar | Total |
-   |---|---|---|---|---|
-   | Verdaderas | 56 | 26 | 2 | 84 |
-   | Falsas | 41 | 41 | 2 | 84 |
-   | Sin información | 29 | 7 | 4 | 40 |
-   | **Total** | **126** | **74** | **8** | **208** |
-
-   Motivos de las 82 corregidas o descartadas: ajustar una afirmación a su pareja ya corregida (21), poco clara o mal formulada (14), la falsa cambiaba más de un dato (14), dato equivocado, es decir, el LLM entendió mal el fragmento (12), el fragmento no desmentía la falsa, o la "falsa" era en realidad verdadera, como cambiar Neptuno por Poseidón, que son el mismo dios (9), nombres mal escritos, casi todos de los subtítulos automáticos (7), y sin información que el corpus sí podría cubrir o que chocaba con el mito (5). **Las falsas son las que más fallan**: hubo que corregir la mitad.
-3. **Traducción al español** (`src/crea_afirmaciones.py`, con el LLM): las dos afirmaciones de 20 queries elegidas al azar y 10 sin información, para comprobar que el sistema responde en el idioma de la afirmación y comparar la misma afirmación en los dos idiomas. Las 50 traducciones se revisaron a mano (se corrigieron 39; por ejemplo, el LLM traducía *Zeus* por *Júpiter*, y en un caso *Juno* por *Júpiter*, lo que cambiaba el veredicto).
-
-**Conjunto final: 250 afirmaciones** (`data/afirmaciones.jsonl`):
-
-| Veredicto correcto | Origen | Inglés | Español | Total |
-|---|---|---|---|---|
-| Verdadero | fragmento de una query | 82 | 20 | 102 |
-| Falso | fragmento de una query (un dato cambiado) | 82 | 20 | 102 |
-| Sin información | detalle inventado | 20 | 5 | 25 |
-| Sin información | otra mitología | 16 | 5 | 21 |
-| **Total** | | **200** | **50** | **250** |
-
-### 13.2. Métricas
-
-| Criterio del enunciado | Métrica | Sobre qué afirmaciones |
-|---|---|---|
-| **Calidad** | Acierto global y F1 de cada veredicto, con la matriz de confusión | Las 250 |
-| | **Rechazo correcto**: responde *sin información* cuando no la hay | Las 46 sin información |
-| | **Cita correcta**: cita el documento del que sale la afirmación | Las 204 verdaderas y falsas |
-| | **Prueba literal**: la frase de prueba está tal cual en los fragmentos | Las respuestas *verdadero* o *falso* |
-| | **Idioma**: la explicación está en el idioma de la afirmación (`langdetect`) | Las respuestas *verdadero* o *falso* (en las demás la frase es fija) |
-| **Cobertura** | **Recall@5**: el documento de origen está entre las 5 pruebas | Las 204 verdaderas y falsas |
-| **Tiempo** | Segundos por afirmación (búsqueda + LLM): media, mediana y percentil 90 | Las 250 |
-
-Una respuesta sin veredicto válido cuenta como fallo. Las métricas por afirmación llevan su intervalo *bootstrap* del 95 %, y la diferencia entre modelos es emparejada.
-
-### 13.3. Resultados
-
-Se comparan los dos LLM de 8B del servidor de la UC3M, con la misma búsqueda y el mismo prompt (`gemma3:4b` queda fuera por ser más pequeño):
-
-| Métrica | `llama3.1:8b` | `qwen3:8b` | qwen − llama |
+| Requisito | Medida | `llama3.1:8b` | `qwen3:8b` |
 |---|---|---|---|
-| **Acierto global** | 0,672 [0,616; 0,728] | **0,824** [0,776; 0,868] | **+0,152** [0,096; 0,208] |
-| F1 verdadero / falso / sin información | 0,788 / 0,573 / 0,631 | **0,860 / 0,825 / 0,750** | |
-| F1 macro | 0,664 | **0,812** | |
-| Rechazo correcto | **0,891** [0,804; 0,978] | 0,783 [0,652; 0,891] | −0,109 [−0,196; −0,022] |
-| Cita correcta | 0,564 [0,495; 0,632] | **0,711** [0,647; 0,775] | +0,147 [0,083; 0,211] |
-| Prueba literal | 0,758 [0,691; 0,824] | 0,714 [0,653; 0,774] | |
-| Idioma de la explicación | 1,000 | 1,000 | |
-| Sin veredicto válido | 1 | 1 | |
-| Recall@5 (cobertura, la misma búsqueda) | 0,824 [0,770; 0,873] | 0,824 [0,770; 0,873] | |
-| Tiempo por afirmación (s): media / mediana / p90 | **2,7 / 2,5 / 4,0** | 11,4 / 9,6 / 18,0 | |
+| Veredicto | Acierto global | 0,672 | **0,824** [0,776; 0,868] |
+| Veredicto | F1 macro | 0,664 | **0,812** |
+| Abstención | *Sin información* cuando no la hay | 0,891 | 0,783 [0,652; 0,891] |
+| Citas | Cita el documento de origen | 0,564 | **0,711** [0,647; 0,775] |
+| Citas | Ninguna cita a un fragmento no recuperado | | 1,000 |
+| Citas | Prueba literal en los fragmentos | 0,758 | 0,714 |
+| Calidad (juez) | Fidelidad / relevancia, `llama3.1:8b` como juez | | 0,732 / 0,593 |
+| Cobertura | Recall@5 del documento de origen | 0,824 | 0,824 |
+| Tiempo | Segundos por afirmación | 2,7 | 11,4 (3,4 con el servidor libre) |
 
-Matrices de confusión (filas: veredicto correcto; columnas: veredicto del sistema):
-
-| `llama3.1:8b` | verdadero | falso | sin información | sin veredicto |
-|---|---|---|---|---|
-| **verdadero** (102) | **78** | 18 | 5 | 1 |
-| **falso** (102) | 15 | **49** | 38 | 0 |
-| **sin información** (46) | 3 | 2 | **41** | 0 |
-
-| `qwen3:8b` | verdadero | falso | sin información | sin veredicto |
-|---|---|---|---|---|
-| **verdadero** (102) | **92** | 5 | 4 | 1 |
-| **falso** (102) | 14 | **78** | 10 | 0 |
-| **sin información** (46) | 6 | 4 | **36** | 0 |
-
-**Lo principal:**
-
-- **`qwen3:8b` es claramente mejor** (+0,152 de acierto, diferencia clara) y cita más a menudo el documento correcto. `llama3.1:8b` tiende a decir *falso*: solo acierta la mitad de las falsas, deja el 37 % en *sin información* y llama falsas al 18 % de las verdaderas.
-- **El rechazo de llama, más alto, es engañoso.** Viene casi todo de la regla del código: con llama actúa en **71 respuestas** (28 %), en las que dice *falso* sin copiar ninguna prueba. Acierta al cambiar 31 (eran sin información), pero estropea 37 falsas que llama había acertado; sin la regla, su acierto sería 0,696. **Con qwen la regla actúa solo 2 veces**: cuando no encuentra prueba, ya responde *sin información* por sí mismo, así que el cambio de prompt funciona con qwen. La regla se mantiene como red de seguridad.
-- **La búsqueda es el límite principal.** En 36 de las 204 verdaderas y falsas el documento de origen no está entre las 5 pruebas. Cuando está, qwen acierta el **91 %**; cuando no, el **47 %**, y de esos 19 fallos, 14 son respuestas *sin información*, que es lo coherente con esas pruebas.
-- **En español, el sistema es peor por la búsqueda.** Con las 50 afirmaciones traducidas frente a sus originales, el Recall@5 baja de 0,85 a 0,65 y el acierto de qwen de 0,86 a 0,70 (−0,16 [−0,30; −0,02], una diferencia clara). BM25 apenas encuentra palabras en común entre el español y el inglés, salvo los nombres propios. La explicación sí sale siempre en el idioma correcto.
-- **Prueba literal**: en una de cada cuatro respuestas la frase "copiada" no aparece tal cual. En las que hemos mirado, casi siempre junta frases de varios fragmentos o las recorta con "…", más que inventarlas, pero no se ha comprobado una a una.
-- **Tiempo**: qwen tarda unos 11 s por afirmación (18 s en el percentil 90) frente a 2,7 s de llama; la búsqueda, 0,1 s. Es el precio de acertar más.
-
-**Los 44 errores de `qwen3:8b`, por tipos** (todos listados en la sección 3.3 del notebook):
-
-| Error | Nº | Qué pasa |
-|---|---|---|
-| Falsa → verdadero | 14 | En 12 tenía el fragmento correcto. Comprueba lo principal y pasa por alto el dato cambiado cuando es secundario: locrios *ozolios* en vez de epicnemidios, *cinco* príncipes en vez de seis, Dido fundando *Tiro* en vez de Cartago. En un caso la propia explicación dice "hijo de Zeus" y aun así responde *verdadero* a "hijo de Poseidón". |
-| Verdadera o falsa → sin información | 14 | En ninguna estaba el documento de origen entre las pruebas, y 9 son en español. El LLM hace lo correcto con lo que tiene: falla la búsqueda. |
-| Verdadera → falso | 5 | Varias son problemas del propio conjunto: la muerte de Androgeo tiene **varias versiones en el corpus** (en Atenas, de camino a Tebas, en una batalla), justo el caso *depende de la fuente*; *Lycophron* es un nombre que llevan varios personajes; y *Palante*, la forma española de *Pallas*, no la reconoce como el mismo nombre. |
-| Sin información → verdadero | 6 | Isis, las vilas y Rávana sí aparecen de pasada en el corpus, y el LLM da por buena toda la afirmación con una prueba que solo cubre una parte. También indica que esas afirmaciones no son del todo "sin información". |
-| Sin información → falso | 4 | Tres detalles inventados (la lira de Eneas, el brazalete de Tyr, la danza de Apolo) que "desmiente" con un dato parecido de los fragmentos (la rama dorada que la Sibila le pide a Eneas): discutible. En el cuarto (Garuda) dice que los fragmentos lo contradicen; no lo hemos comprobado. |
-| Sin veredicto | 1 | Respuesta sin un veredicto válido. |
-
-**Decisión: el sistema usa `qwen3:8b`**, que acierta bastante más y sigue mejor la instrucción de apoyarse en una prueba, a cambio de tardar unos 11 s por afirmación.
-
-**Limitaciones de esta evaluación:**
-- Las verdaderas y falsas salen de un solo fragmento y lo parafrasean de cerca: probablemente son más fáciles que las afirmaciones de un usuario real.
-- Las generó `llama3.1:8b`, uno de los dos modelos evaluados: puede tener algo de ventaja con textos escritos a su manera (aun así, pierde).
-- Algunas sin información no lo son del todo (el corpus menciona de pasada a Isis o a las vilas), y algunas verdaderas tienen versiones contradictorias en el corpus.
-- El prompt se ajustó con 5 afirmaciones del propio conjunto (sección 12).
-- Con 250 afirmaciones, y solo 46 sin información y 50 en español, los intervalos son anchos.
+- **El juez coincide poco con la revisión a mano**: en 17 de 30 en fidelidad y 15 de 30 en relevancia. Es más estricto que nosotros, así que sus cifras son pesimistas.
+- **Decisión: `qwen3:8b`.** Con el documento entre las pruebas acierta el 91 %; sin él, el 47 %. De sus 44 errores, 19 son de búsqueda y 25 de generación (sobre todo, no ver un dato cambiado secundario).
+- **En español** el Recall@5 baja de 0,85 a 0,65 y el acierto de 0,86 a 0,70: es el punto más débil.
+- **Limitaciones**: las afirmaciones parafrasean un solo fragmento, las generó uno de los modelos evaluados, algunas "sin información" aparecen de pasada en el corpus y los intervalos son anchos. Ejemplos de aciertos y fallos en la sección 4 del notebook y en `MILESTONE_2.md`.
 
 ---
 
 ## 14. Limitaciones conocidas y mejoras pendientes
 
-**Del sistema (Hito 2)**, y lo que queremos probar después:
+**Del sistema (Hito 2):**
 
-- **Búsqueda con afirmaciones en español**: es el punto más débil (Recall@5 de 0,65 frente a 0,85). Ideas: traducir la afirmación al inglés solo para buscar, o buscar con las dos versiones y fusionarlas.
-- **Comprobar todos los datos de la afirmación**: el error típico de `qwen3:8b` es dar por verdadera una falsa cuyo dato cambiado es secundario. Ideas: pedir al LLM que separe la afirmación en datos y los compruebe uno a uno, o un segundo paso de verificación.
-- ***Depende de la fuente***: el cuarto veredicto (Hito 3 o entrega final). La evaluación ya muestra casos reales (la muerte de Androgeo).
-- **Equivalencias de nombres** (Zeus = Júpiter = Jove; *Palante* = *Pallas*): no hay tratamiento explícito. e5 relaciona en parte las formas, pero no se ha medido.
-- **Tiempo**: unos 11 s por afirmación con `qwen3:8b` en el servidor compartido de la UC3M.
-- **Pasar el verificador a un módulo de `src/`** con la configuración final (`qwen3:8b` y `PROMPT_V2`), para poder usarlo sin el notebook. Hoy los valores por defecto de `verificar` son los de las primeras pruebas.
-- **No probado todavía**: un *reranker* sobre los primeros resultados de la búsqueda (previsto en el Hito 1), volver a probar el *stemming* y ajustar *c* en RRF o el número de fragmentos (5).
-- **Fragmentos largos**: el 5,7 % no cabe entero en e5 (512 *tokens*) y su final no queda representado en el vector; en la evaluación no influye (sección 11).
-- **`num_ctx`**: no hemos podido comprobar directamente que el servidor respete la ventana de contexto que se pide (sección 12).
+- **Afirmaciones en español**: la búsqueda es el punto débil. Idea: traducir la afirmación al inglés para buscar, o buscar con las dos versiones.
+- **Datos secundarios**: `qwen3:8b` da por verdaderas falsas cuyo dato cambiado es secundario. Idea: comprobar cada dato por separado.
+- ***Depende de la fuente***: cuarto veredicto previsto (Hito 3 o entrega final).
+- **Equivalencias de nombres** (Zeus = Júpiter): sin tratamiento explícito.
+- **No probado**: un *reranker*, el *stemming*, ajustar *c* de RRF y el número de fragmentos.
+- **Verificador en un módulo de `src/`** con la configuración final, y `requirements.txt` con las versiones fijadas.
+- **Fragmentos largos**: el 5,7 % no cabe entero en e5 (no influye en la evaluación).
+- **Nombres propios**: spaCy los lematiza mal (*Kronos* → *krono*); no se cambia para no modificar el preprocesado del Hito 1.
 
-**Del corpus y la recuperación léxica (Hito 1):**
+**Del corpus (Hito 1):**
 
-- **Filtro de tema de Wikipedia.** La expresión regular de `procesa_wikipedia.py` que exige que el primer párrafo hable de mitos es el paso que más quita (1.345 artículos) y también se lleva artículos buenos (*Muspelheim*, *Ludi Romani*, *Temple of Quirinus*). El clasificador también pierde algunos artículos buenos (templos y tragedias antiguas).
-- **Tokens que no coinciden:**
-  - nombres propios terminados en *-s* que spaCy lematiza distinto según el contexto (*Kronos* → *krono*, *Pyrrhus* → *pyrrhu*, *Ares* → *are*);
-  - singular y plural (*trojans* frente a *trojan*, *gods* frente a *god*): el *stemming* lo corrige y sube Recall@10, pero no se adoptó (sección 10);
-  - errores en los subtítulos automáticos (41 % de los vídeos), que no tienen mayúsculas ni puntuación. En la evaluación del Hito 2 aparecen palabras mal transcritas (*thuler*, *Le* en vez de *ljóðaháttr*) que confunden al LLM.
-- **Nombres romanos en los clásicos** (*Jove*, *Venus*): un método léxico no los relaciona con los griegos.
-- **Reparto de mitologías**: la nórdica pesa poco en clásicos y Wikipedia, y la romana casi no aparece en YouTube.
-- 17 de los 250 vídeos seleccionados no tenían subtítulos en inglés descargables.
-- Pendiente: decidir qué nivel (experto o popular) se asigna a WHE y a Bulfinch para el experimento de cobertura por tipo de fuente.
+- El filtro de tema de Wikipedia quita algunos artículos buenos (*Muspelheim*, *Ludi Romani*).
+- Los subtítulos automáticos de YouTube no tienen mayúsculas ni puntuación y traen errores.
+- Los clásicos usan nombres romanos (*Jove*), que un método léxico no relaciona con los griegos.
+- La mitología nórdica pesa poco en clásicos y Wikipedia, y la romana casi no aparece en YouTube.
 
-**De la evaluación:**
-
-- **Queries (búsqueda)**: con 84 queries los intervalos son anchos (unos ±0,08 en Recall@10). Las variantes se eligieron con las mismas queries con las que se evalúa, así que los resultados pueden ser algo optimistas. Las queries comparten muchas palabras con su fragmento, lo que favorece a los métodos léxicos. Quitar las tres queries genéricas sube el Recall@10 de BM25 en 0,029 y su MRR en 0,022 (sección 10). Con la evaluación *known-item*, otro documento que también responda cuenta como fallo.
-- **Afirmaciones (verificador)**: ver el final de la sección 13.
-
-**Del repositorio:**
-
-- `requirements.txt` aún no fija las versiones de las librerías (`pip freeze` en el entorno que funciona).
+**De la evaluación:** con 84 queries y 250 afirmaciones los intervalos son anchos, las variantes se eligieron con los mismos datos con los que se evalúa y la evaluación *known-item* solo cuenta el documento de origen.
 
 ---
 
@@ -857,6 +669,6 @@ Por todo ello, el texto descargado (y la base vectorial y las respuestas del ver
 - **LLM de la UC3M como parte del proyecto**:
   - `qwen3:8b` es el LLM del verificador; `llama3.1:8b` se evaluó como alternativa (secciones 12 y 13);
   - `llama3.1:8b` generó las queries candidatas de evaluación, todas revisadas a mano (sección 9);
-  - `llama3.1:8b` generó las afirmaciones candidatas y sus traducciones al español, todas revisadas a mano (sección 13.1);
+  - `llama3.1:8b` generó las afirmaciones candidatas y sus traducciones al español, todas revisadas a mano (sección 13);
   - `llama3.1:8b` clasificó los artículos de Wikipedia como dentro o fuera de tema, validado con 100 artículos etiquetados a mano y corregido con 255 etiquetas manuales (sección 5.1). Un segundo uso como rescate se probó y se descartó por sus malos resultados.
 - **Claude (Anthropic)**: asistencia en el diseño del pipeline y del verificador, la escritura de los scripts y de los notebooks, la propuesta de decisiones en la revisión de queries, de artículos de Wikipedia, de afirmaciones y de traducciones (comprobadas y confirmadas por el grupo), el análisis de los resultados y la redacción de la documentación. Todo el código se ejecutó y comprobó en local.
