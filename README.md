@@ -85,7 +85,7 @@ Paso a paso:
 | 7. Regla final | Si dice *verdadero* o *falso* pero no copia ninguna frase de prueba, el veredicto pasa a *sin información* | El sistema solo afirma lo que puede citar | §2.3 |
 | 8. Respuesta | Veredicto, explicación, frase de prueba y fuentes citadas (título, fuente, sección, URL, segundo exacto en los vídeos y el principio del fragmento). Si no hay información, una frase fija | Citar fuente y fragmento; no rellenar con lo que sabe el LLM | §2.1 |
 
-**Ejemplos de respuesta** (reales, de la evaluación con `qwen3:8b`):
+**Ejemplos de respuesta** (reales, de las demostraciones del notebook con `qwen3:8b`; ojo: en la ejecución de la evaluación completa, `qwen3:8b` dio por *verdadera* la afirmación de Opus I, un fallo de generación analizado en la sección 4 del notebook):
 
 ```
 Afirmación: Opus I, rey de los epeos, fue hijo de Poseidón y de Protogenia, hija de Deucalión.
@@ -222,7 +222,7 @@ La clave es la del enunciado del proyecto. El `.env` está en el `.gitignore`: *
 
 **Para usar el entorno en los notebooks**: abrir la carpeta desde WSL (`code .`), instalar las extensiones Python y Jupyter en WSL y elegir el kernel `.venv` con *Select Kernel → Python Environments*. Si al reiniciar el kernel se queda colgado (pasa a veces con los modelos cargados en la GPU), *Developer: Reload Window* en VS Code o `pkill -f ipykernel` lo arreglan.
 
-**Versiones.** `requirements.txt` aún no fija versiones; está pendiente (sección 14).
+**Versiones.** `requirements.txt` fija las versiones del entorno con el que se ejecutaron los notebooks.
 
 ---
 
@@ -592,6 +592,7 @@ Código y ejemplos en las secciones 2.1 a 2.3 de `notebooks/hito2.ipynb`; el esq
 - **Idioma**: el prompt va en inglés y la explicación en el idioma de la afirmación (`langdetect`).
 - **Prompt final (`PROMPT_V2`)**: el LLM copia primero la frase de las pruebas (`evidence`) y después da el veredicto. Un primer prompt hacía que `llama3.1:8b` respondiera *falso* a lo que no podía comprobar. **Regla en el código: sin frase de prueba no hay veredicto**, y pasa a *sin información* (con una frase fija para el usuario).
 - El prompt se ajustó con 5 afirmaciones que forman parte de las 250 de evaluación, sin conjunto de validación aparte.
+- La regla del código exige que haya una frase de prueba, pero no que esté tal cual en los fragmentos: la prueba literal es solo el 71 % de las respuestas *verdadero* o *falso*, así que "solo con las pruebas" no está garantizado.
 
 ---
 
@@ -630,7 +631,7 @@ Sección 3 del notebook (afirmaciones y modelos) y sección 4 (requisitos funcio
 - ***Depende de la fuente***: cuarto veredicto previsto (Hito 3 o entrega final).
 - **Equivalencias de nombres** (Zeus = Júpiter): sin tratamiento explícito.
 - **No probado**: un *reranker*, el *stemming*, ajustar *c* de RRF y el número de fragmentos.
-- **Verificador en un módulo de `src/`** con la configuración final, y `requirements.txt` con las versiones fijadas.
+- **Verificador en un módulo de `src/`** con la configuración final.
 - **Fragmentos largos**: el 5,7 % no cabe entero en e5 (no influye en la evaluación).
 - **Nombres propios**: spaCy los lematiza mal (*Kronos* → *krono*); no se cambia para no modificar el preprocesado del Hito 1.
 

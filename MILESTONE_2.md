@@ -46,7 +46,7 @@ La híbrida mejora a BM25 en Recall@10 (+0,071 [0,012; 0,131]) y en MRR (+0,085 
 | Citas | Respuestas verdadero/falso con al menos una cita | 1,000 |
 | Citas | Cita el documento de origen | 0,711 [0,647; 0,775] |
 | Citas | Prueba literal (la frase está en los fragmentos) | 0,714 [0,653; 0,774] |
-| Citas | Citas a fragmentos realmente recuperados (ninguna cita inventada) | 1,000 (180 respuestas con el dato; en una segunda ejecución completa, 198 de 198) |
+| Citas | Citas a fragmentos realmente recuperados (ninguna cita inventada) | 1,000 (180 respuestas con el dato; en una segunda ejecución completa, 198 de 198, guardada en `data/citas_validas_ejecucion2.csv`) |
 | Abstención | *Sin información* cuando no la hay (46 afirmaciones) | 0,783 [0,652; 0,891] |
 | Fidelidad | Juez `llama3.1:8b` (pesimista, ver abajo) | 0,732 [0,665; 0,794] |
 | Relevancia | Juez `llama3.1:8b` (pesimista, ver abajo) | 0,593 [0,521; 0,660] |
