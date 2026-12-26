@@ -1,0 +1,177 @@
+{
+ "nota": "Cifras publicadas en MILESTONE_2.md y en los notebooks entregados. Con tres valores: media e intervalo del 95 %.",
+ "recuperacion": {
+  "origen": {
+   "TF-IDF": {
+    "Recall@5": 0.774,
+    "Recall@10": 0.821,
+    "Recall@50": 0.917,
+    "Recall@100": 0.952,
+    "MRR@10": 0.558
+   },
+   "BM25": {
+    "Recall@5": 0.81,
+    "Recall@10": 0.845,
+    "Recall@50": 0.952,
+    "Recall@100": 0.976,
+    "MRR@10": 0.645
+   },
+   "e5": {
+    "Recall@5": 0.81,
+    "Recall@10": 0.917,
+    "Recall@50": 0.964,
+    "Recall@100": 0.964,
+    "MRR@10": 0.651
+   },
+   "bge": {
+    "Recall@5": 0.821,
+    "Recall@10": 0.869,
+    "Recall@50": 0.94,
+    "Recall@100": 0.952,
+    "MRR@10": 0.624
+   },
+   "Híbrida": {
+    "Recall@5": 0.845,
+    "Recall@10": 0.917,
+    "Recall@50": 0.976,
+    "Recall@100": 0.976,
+    "MRR@10": 0.729
+   }
+  },
+  "equivalentes": {
+   "TF-IDF": {
+    "Recall@5": 0.857,
+    "Recall@10": 0.905,
+    "Recall@50": 0.964,
+    "Recall@100": 0.976,
+    "MRR@10": 0.611
+   },
+   "BM25": {
+    "Recall@5": 0.929,
+    "Recall@10": 0.964,
+    "Recall@50": 0.976,
+    "Recall@100": 0.988,
+    "MRR@10": 0.746
+   },
+   "e5": {
+    "Recall@5": 0.869,
+    "Recall@10": 0.964,
+    "Recall@50": 0.988,
+    "Recall@100": 1.0,
+    "MRR@10": 0.697
+   },
+   "bge": {
+    "Recall@5": 0.857,
+    "Recall@10": 0.917,
+    "Recall@50": 0.964,
+    "Recall@100": 0.976,
+    "MRR@10": 0.68
+   },
+   "Híbrida": {
+    "Recall@5": 0.94,
+    "Recall@10": 0.952,
+    "Recall@50": 1.0,
+    "Recall@100": 1.0,
+    "MRR@10": 0.799
+   }
+  },
+  "diferencias": {
+   "BM25 - TF-IDF, Recall@10": [
+    0.024,
+    -0.024,
+    0.071
+   ],
+   "BM25 - TF-IDF, MRR@10": [
+    0.087,
+    0.027,
+    0.152
+   ],
+   "Híbrida - BM25, Recall@10": [
+    0.071,
+    0.012,
+    0.131
+   ],
+   "Híbrida - BM25, MRR@10": [
+    0.085,
+    0.041,
+    0.132
+   ]
+  }
+ },
+ "generacion": {
+  "llama3.1:8b": {
+   "Acierto global": [
+    0.672,
+    0.616,
+    0.728
+   ],
+   "F1 verdadero": 0.788,
+   "F1 falso": 0.573,
+   "F1 sin_informacion": 0.631,
+   "F1 macro": 0.664,
+   "Rechazo correcto": 0.891,
+   "Cita el documento de origen": 0.564,
+   "Prueba literal": 0.758,
+   "Acierto en inglés": 0.68,
+   "Acierto en español": 0.64,
+   "Idioma de la explicación": 1.0,
+   "Recall@5 (cobertura)": 0.824,
+   "Segundos por afirmación": 2.7
+  },
+  "qwen3:8b": {
+   "Acierto global": [
+    0.824,
+    0.776,
+    0.868
+   ],
+   "F1 verdadero": 0.86,
+   "F1 falso": 0.825,
+   "F1 sin_informacion": 0.75,
+   "F1 macro": 0.812,
+   "Rechazo correcto": [
+    0.783,
+    0.652,
+    0.891
+   ],
+   "Cita el documento de origen": [
+    0.711,
+    0.647,
+    0.775
+   ],
+   "Prueba literal": [
+    0.714,
+    0.653,
+    0.774
+   ],
+   "Con al menos una cita": 1.0,
+   "Acierto en inglés": 0.855,
+   "Acierto en español": 0.7,
+   "Idioma de la explicación": 1.0,
+   "Recall@5 (cobertura)": 0.824,
+   "Segundos por afirmación": 11.4
+  },
+  "qwen3:8b - llama3.1:8b": {
+   "Acierto global": [
+    0.152,
+    0.096,
+    0.208
+   ]
+  }
+ },
+ "juez": {
+  "fiel": [
+   0.732,
+   0.665,
+   0.794
+  ],
+  "relevante": [
+   0.593,
+   0.521,
+   0.66
+  ],
+  "fiel_coincide": 17,
+  "fiel_revisadas": 30,
+  "relevante_coincide": 15,
+  "relevante_revisadas": 30
+ }
+}
