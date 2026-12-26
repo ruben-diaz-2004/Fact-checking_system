@@ -1,0 +1,293 @@
+"""
+Programa de terminal.
+
+    factcheck verifica "Thor is the son of Odin"
+    factcheck busca "Who killed Baldr?"
+    factcheck evalua reproduce
+    factcheck --help
+
+Los módulos se importan dentro de cada orden para que las que no usan modelos respondan al momento.
+"""
+
+import argparse
+import json
+import sys
+from dataclasses import replace
+
+from factcheck import __version__
+from factcheck.archivos import FaltanDatos, escribe_jsonl, lee_jsonl
+from factcheck.config import ErrorConfig, carga_config
+from factcheck.llm import ClienteLLM, ErrorLLM
+
+FUENTES = ["clasicos", "whe", "wikipedia", "youtube"]
+
+
+# --- Usar el sistema ---------------------------------------------------------------
+
+def verifica(config, args):
+    from factcheck.verificacion import como_texto, crea_verificador, para_usuario
+    datos = para_usuario(crea_verificador(config).verifica(args.afirmacion))
+    print(json.dumps(datos, ensure_ascii=False, indent=2) if args.json else como_texto(datos))
+
+
+def busca(config, args):
+    from factcheck.recuperacion import Coleccion, crea_buscador
+    coleccion = Coleccion.carga(config.rutas)
+    filas = crea_buscador(config, coleccion).busca(args.consulta, config.verificacion.candidatos)
+    for n, f in enumerate(coleccion.elige(filas, args.n, config.verificacion.max_por_documento), 1):
+        print(f"[{n}] {f['titulo']} ({f['fuente']}) {f['chunk_id']}\n    {' '.join(f['texto'].split()[:40])}…")
+
+
+def api(config, args):
+    import uvicorn
+    from factcheck.interfaz.api import crea_app
+    from factcheck.verificacion import crea_verificador
+    print("Cargando el corpus y los modelos...")
+    uvicorn.run(crea_app(crea_verificador(config)), host=args.host, port=args.puerto)
+
+
+# --- Construir el corpus -----------------------------------------------------------
+
+def corpus_descarga(config, args):
+    if args.fuente == "wikipedia":
+        from factcheck.corpus import wikipedia_descarga
+        if not args.contacto:
+            raise ErrorConfig("Wikipedia pide un contacto a los programas que la descargan: usa --contacto")
+        wikipedia_descarga.descarga(config.rutas, args.contacto, args.rehacer_lista)
+    elif args.fuente == "youtube":
+        from factcheck.corpus import youtube
+        if args.rehacer_lista:
+            from factcheck.corpus import youtube_lista
+            youtube_lista.lista(config.rutas)
+        else:
+            youtube.descarga(config.rutas)
+    elif args.fuente == "whe":
+        from factcheck.corpus import whe
+        if args.rehacer_lista:
+            whe.actualiza_lista(config.rutas)
+        whe.descarga(config.rutas)
+    else:
+        from factcheck.corpus import clasicos
+        clasicos.descarga(config.rutas)
+
+
+def corpus_procesa(config, args):
+    from factcheck.corpus import clasicos, whe, wikipedia_limpieza, youtube
+    modulos = {"clasicos": clasicos, "whe": whe, "wikipedia": wikipedia_limpieza, "youtube": youtube}
+    for fuente in args.fuente or FUENTES:
+        modulos[fuente].procesa(config.rutas)
+
+
+def corpus_filtra_wikipedia(config, args):
+    from factcheck.corpus import wikipedia_filtro
+    if args.clasifica:
+        wikipedia_filtro.clasifica(config.rutas, _cliente(config), args.hilos)
+    wikipedia_filtro.decide(config.rutas)
+
+
+def corpus_construye(config, args):
+    from factcheck.corpus import construir
+    construir.construye(config.rutas)
+
+
+def corpus_tokens(config, args):
+    from factcheck.corpus import preprocesado
+    preprocesado.crea_tokens(config.rutas, args.procesos)
+
+
+def corpus_manifiesto(config, args):
+    from factcheck.corpus import construir
+    construir.crea_manifiesto(config.rutas)
+
+
+def corpus_comprueba(config, args):
+    from factcheck.corpus import construir
+    diferencias = construir.compara_manifiesto(config.rutas)
+    if not any(diferencias.values()):
+        print("El corpus es el mismo con el que se midieron los resultados.")
+        return 0
+    for tipo, ids in diferencias.items():
+        print(f"{tipo}: {len(ids)} {ids[:5]}")
+    return 1
+
+
+def indexa(config, args):
+    from factcheck.recuperacion import densa
+    if args.modelo not in config.embeddings:
+        raise ErrorConfig(f"'{args.modelo}' no está en la sección 'embeddings': {sorted(config.embeddings)}")
+    densa.indexa(config, args.modelo, args.lote)
+
+
+# --- Evaluar -----------------------------------------------------------------------
+
+def evalua_reproduce(config, args):
+    from factcheck.evaluacion import reproduce
+    tablas = reproduce.ejecuta(config, con_recuperacion=not args.sin_corpus)
+    distintos = 0
+    for titulo, filas in tablas:
+        print(f"\n{titulo}")
+        for metrica, publicado, nuevo, iguales in filas:
+            distintos += not iguales
+            print(f"  {metrica:32s} {publicado:>22s} {nuevo:>22s}  {'igual' if iguales else 'DISTINTO'}")
+    print(f"\n{sum(len(f) for _, f in tablas)} métricas, {distintos} distintas de lo publicado")
+    if args.guarda:
+        if args.sin_corpus:
+            raise ErrorConfig("--guarda necesita también la recuperación: quita --sin-corpus")
+        salida = config.rutas.raiz / "docs" / "resultados.md"
+        salida.write_text(reproduce.como_markdown(tablas), encoding="utf-8")
+        print(f"Tabla guardada en {salida}")
+    return 1 if distintos else 0
+
+
+def evalua_recuperacion(config, args):
+    from factcheck.evaluacion import recuperacion as ev
+    from factcheck.recuperacion import Coleccion, crea_buscador
+    coleccion = Coleccion.carga(config.rutas)
+    queries = ev.carga_queries(config.rutas, args.equivalentes)
+    medias = ev.medias(ev.por_query(ev.rankings(crea_buscador(config, coleccion), coleccion, queries), queries))
+    print(f"{config.recuperacion.metodo}, {len(queries)} queries")
+    for metrica, valor in medias.items():
+        print(f"  {metrica:12s} {valor:.3f}")
+
+
+def evalua_generacion(config, args):
+    from factcheck.evaluacion import generacion
+    from factcheck.verificacion import crea_verificador
+    afirmaciones = generacion.carga_afirmaciones(config.rutas, args.afirmaciones)
+    registros, fallidas = generacion.ejecuta(crea_verificador(config), afirmaciones)
+    if fallidas:
+        print(f"El servidor no ha contestado a {len(fallidas)} afirmaciones: repite la orden para completarlas.")
+        return 1
+    escribe_jsonl(registros, config.rutas.processed / "respuestas" / f"{args.nombre}.jsonl")
+    publicables = [generacion.sin_texto(r) for r in registros]
+    escribe_jsonl(publicables, config.rutas.resultados / f"{args.nombre}.jsonl")
+    for metrica, (media, inf, sup) in generacion.resumen(publicables, afirmaciones).items():
+        print(f"  {metrica:30s} {media:.3f}" + (f" [{inf:.3f}; {sup:.3f}]" if inf is not None else ""))
+    return 0
+
+
+def evalua_juez(config, args):
+    from tqdm import tqdm
+    from factcheck.evaluacion import conjuntos, generacion, juez
+    from factcheck.recuperacion import Coleccion
+    coleccion, llm = Coleccion.carga(config.rutas), _cliente(config)
+    textos = {a["aid"]: a["afirmacion"] for a in generacion.carga_afirmaciones(config.rutas, args.afirmaciones)}
+    registros = lee_jsonl(config.rutas.processed / "respuestas" / f"{args.nombre}.jsonl", "factcheck evalua generacion")
+    juicios = [juez.juzga(r, textos[r["aid"]], coleccion, llm) for r in tqdm(registros, desc="juez")
+               if r["veredicto"] in juez.VEREDICTO_EN]
+    escribe_jsonl(juicios, config.rutas.resultados / f"{args.nombre}_juez.jsonl")
+    for medida in ("fiel", "relevante"):
+        print(f"  {medida:10s} {juez.resumen(juicios, [])[medida][0]:.3f}")
+
+
+def conjuntos_crea(config, args):
+    from factcheck.evaluacion import conjuntos
+    conjuntos.crea(config.rutas)
+
+
+def conjuntos_propone(config, args):
+    from factcheck.evaluacion import candidatas
+    fragmentos = lee_jsonl(config.rutas.fragmentos, "factcheck corpus construye")
+    queries = lee_jsonl(config.rutas.datos / "queries.jsonl")
+    if args.tipo == "queries":
+        usados = {d for q in queries for d in q["relevant_ids"]}
+        propuestas = candidatas.propone_queries(fragmentos, _cliente(config), usados, args.semilla)
+    else:
+        propuestas = candidatas.propone_afirmaciones(queries, fragmentos, _cliente(config))
+    salida = config.rutas.processed / f"propuestas_{args.tipo}.jsonl"
+    escribe_jsonl(propuestas, salida)
+    print(f"{len(propuestas)} {args.tipo} en {salida}: hay que revisarlas a mano")
+
+
+# --- Órdenes -----------------------------------------------------------------------
+
+def _cliente(config):
+    return ClienteLLM(config.llm, config.rutas.raiz, config.rutas.cache_llm)
+
+
+def crea_parser():
+    parser = argparse.ArgumentParser(prog="factcheck", description="Fact-checking de mitología griega, romana y nórdica.")
+    parser.add_argument("--version", action="version", version=__version__)
+    parser.add_argument("--config", help="archivo de configuración (por defecto, configs/final.yaml)")
+    ordenes = parser.add_subparsers(title="órdenes", required=True, metavar="ORDEN")
+
+    def orden(grupo, nombre, funcion, ayuda):
+        p = grupo.add_parser(nombre, help=ayuda, description=ayuda)
+        p.set_defaults(funcion=funcion)
+        return p
+
+    def grupo(nombre, ayuda):
+        return ordenes.add_parser(nombre, help=ayuda, description=ayuda).add_subparsers(required=True, metavar="ORDEN")
+
+    p = orden(ordenes, "verifica", verifica, "comprueba una afirmación")
+    p.add_argument("afirmacion")
+    p.add_argument("--modelo", dest="modelo_llm", help="otro modelo del servidor (por defecto, el de la configuración)")
+    p.add_argument("--json", action="store_true", help="respuesta en JSON, con los fragmentos enteros")
+
+    p = orden(ordenes, "busca", busca, "muestra los fragmentos que encuentra una consulta, sin usar el LLM")
+    p.add_argument("consulta")
+    p.add_argument("-n", type=int, default=5, help="cuántos fragmentos (por defecto, 5)")
+
+    p = orden(ordenes, "api", api, "arranca la API HTTP")
+    p.add_argument("--host", default="127.0.0.1")
+    p.add_argument("--puerto", type=int, default=8000)
+
+    p = orden(ordenes, "indexa", indexa, "calcula los embeddings y los guarda en Chroma")
+    p.add_argument("--modelo", default="e5", help="modelo de la sección 'embeddings' (por defecto, e5)")
+    p.add_argument("--lote", type=int, default=64)
+
+    corpus = grupo("corpus", "descarga y construye el corpus")
+    p = orden(corpus, "descarga", corpus_descarga, "descarga una fuente (se puede interrumpir y seguir)")
+    p.add_argument("fuente", choices=FUENTES)
+    p.add_argument("--contacto", help="correo o web de contacto que pide Wikipedia")
+    p.add_argument("--rehacer-lista", action="store_true", help="vuelve a buscar qué páginas o vídeos hay")
+    p = orden(corpus, "filtra-wikipedia", corpus_filtra_wikipedia, "decide qué artículos quedan fuera de tema")
+    p.add_argument("--clasifica", action="store_true", help="pregunta antes al LLM por los artículos sin clasificar")
+    p.add_argument("--hilos", type=int, default=4)
+    p = orden(corpus, "procesa", corpus_procesa, "limpia lo descargado (todas las fuentes si no se indica ninguna)")
+    p.add_argument("fuente", nargs="*", help=", ".join(FUENTES))
+    orden(corpus, "construye", corpus_construye, "junta las fuentes y las trocea")
+    p = orden(corpus, "tokens", corpus_tokens, "preprocesa los fragmentos con spaCy para BM25")
+    p.add_argument("--procesos", type=int, default=2)
+    orden(corpus, "comprueba", corpus_comprueba, "compara el corpus con el de los resultados publicados")
+    orden(corpus, "manifiesto", corpus_manifiesto, "guarda las huellas del corpus actual (cambia la referencia)")
+
+    evalua = grupo("evalua", "mide la recuperación y los veredictos")
+    p = orden(evalua, "reproduce", evalua_reproduce, "compara con los resultados publicados, sin llamar al LLM")
+    p.add_argument("--sin-corpus", action="store_true", help="solo generación y juez: no necesita el corpus")
+    p.add_argument("--guarda", action="store_true", help="escribe la tabla en docs/resultados.md")
+    p = orden(evalua, "recuperacion", evalua_recuperacion, "mide el buscador de la configuración")
+    p.add_argument("--equivalentes", action="store_true", help="cuenta también los documentos equivalentes")
+    for nombre, funcion, ayuda in (("generacion", evalua_generacion, "pasa las afirmaciones por el sistema (usa el LLM)"),
+                                   ("juez", evalua_juez, "juzga las explicaciones con otro LLM")):
+        p = orden(evalua, nombre, funcion, ayuda)
+        p.add_argument("--nombre", default="final", help="nombre de los archivos de resultados")
+        p.add_argument("--afirmaciones", default="afirmaciones.jsonl", help="archivo de data/ con las afirmaciones")
+        if nombre == "generacion":
+            p.add_argument("--modelo", dest="modelo_llm", help="otro modelo del servidor")
+
+    conjuntos = grupo("conjuntos", "conjuntos de evaluación")
+    orden(conjuntos, "crea", conjuntos_crea, "crea queries.jsonl y afirmaciones.jsonl desde las revisiones a mano")
+    p = orden(conjuntos, "propone", conjuntos_propone, "propone candidatas con un LLM, para revisarlas a mano")
+    p.add_argument("tipo", choices=["queries", "afirmaciones"])
+    p.add_argument("--semilla", type=int, default=0)
+    return parser
+
+
+def main(argumentos=None):
+    parser = crea_parser()
+    args = parser.parse_args(argumentos)
+    sobran = set(args.fuente or []) - set(FUENTES) if args.funcion is corpus_procesa else set()
+    if sobran:
+        parser.error(f"fuentes desconocidas: {sorted(sobran)}. Opciones: {FUENTES}")
+    try:
+        config = carga_config(args.config)
+        if getattr(args, "modelo_llm", None):
+            config = replace(config, verificacion=replace(config.verificacion, modelo=args.modelo_llm))
+        return args.funcion(config, args) or 0
+    except (ErrorConfig, ErrorLLM, FaltanDatos, ValueError) as e:
+        print(f"Error: {e}", file=sys.stderr)
+        return 2
+    except KeyboardInterrupt:
+        print("\nInterrumpido.", file=sys.stderr)
+        return 130
