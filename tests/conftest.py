@@ -26,15 +26,15 @@ FRAGMENTOS = [
 
 
 class LLMFalso:
-    """Devuelve siempre la misma respuesta y guarda los prompts que recibe."""
+    """Devuelve las respuestas que se le dan, en orden (la última se repite), y guarda los prompts que recibe."""
 
-    def __init__(self, respuesta):
-        self.texto = respuesta if isinstance(respuesta, str) else json.dumps(respuesta)
+    def __init__(self, *respuestas):
+        self.textos = [r if isinstance(r, str) else json.dumps(r) for r in respuestas]
         self.prompts = []
 
     def pregunta(self, prompt, modelo, temperatura=None):
         self.prompts.append(prompt)
-        return RespuestaLLM(self.texto, 0.5)
+        return RespuestaLLM(self.textos.pop(0) if len(self.textos) > 1 else self.textos[0], 0.5)
 
 
 class BuscadorFalso:

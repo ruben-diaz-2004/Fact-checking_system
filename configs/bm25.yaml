@@ -1,0 +1,5 @@
+# Comparación: solo BM25, sin embeddings.
+parte_de: final.yaml
+
+recuperacion:
+  metodo: bm25

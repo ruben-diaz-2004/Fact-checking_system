@@ -1,0 +1,8 @@
+# Comparación: el mismo LLM, respondiendo con lo que sabe, sin corpus ni citas.
+parte_de: final.yaml
+
+recuperacion:
+  metodo: ninguno
+
+verificacion:
+  prompt: sin_rag

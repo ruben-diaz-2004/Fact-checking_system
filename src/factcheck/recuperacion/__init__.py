@@ -10,8 +10,10 @@ __all__ = ["Coleccion", "BuscadorBM25", "BuscadorTFIDF", "BuscadorDenso", "Busca
 
 
 def crea_buscador(config, coleccion):
-    """El buscador que pide la sección 'recuperacion' de la configuración."""
+    """El buscador que pide la sección 'recuperacion' de la configuración (None si el método es "ninguno")."""
     r = config.recuperacion
+    if r.metodo == "ninguno":
+        return None
 
     def bm25():
         return BuscadorBM25(coleccion, r.bm25_k1, r.bm25_b)

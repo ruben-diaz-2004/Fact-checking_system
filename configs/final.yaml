@@ -5,7 +5,7 @@ raiz: ..            # carpeta del proyecto, relativa a este archivo
 datos: data         # carpeta de datos, relativa a la raíz
 
 recuperacion:
-  metodo: hibrida   # tfidf | bm25 | densa | hibrida
+  metodo: hibrida   # tfidf | bm25 | densa | hibrida | ninguno (LLM sin pruebas, solo para comparar)
   bm25_k1: 1.5
   bm25_b: 0.75
   modelo_denso: e5  # uno de los de "embeddings"
@@ -23,10 +23,11 @@ embeddings:
 
 verificacion:
   modelo: qwen3:8b
-  prompt: con_prueba        # con_prueba | directo (ver verificacion/prompts.py)
+  prompt: con_prueba        # con_prueba | directo | sin_rag (ver verificacion/prompts.py)
   fragmentos: 5             # pruebas que recibe el LLM
   max_por_documento: 2
   candidatos: 200           # fragmentos que se piden a cada buscador antes de elegir
+  preguntas: 0              # preguntas generadas para buscar también con ellas (ver configs/preguntas.yaml)
 
 llm:
   url: https://yiyuan.tsc.uc3m.es/api/generate

@@ -1,0 +1,5 @@
+# Mejora: buscar también con las preguntas que resuelven la afirmación.
+parte_de: final.yaml
+
+verificacion:
+  preguntas: 2

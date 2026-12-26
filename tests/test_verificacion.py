@@ -1,6 +1,8 @@
 import pytest
+from conftest import LLMFalso
 
-from factcheck.verificacion import como_texto, para_usuario
+from factcheck.config import ConfigVerificacion
+from factcheck.verificacion import Verificador, como_texto, para_usuario
 from factcheck.verificacion.idioma import detecta_idioma
 from factcheck.verificacion.verificador import es_literal, lee_citas
 
@@ -89,3 +91,58 @@ def test_prueba_literal_ignora_espacios_y_mayusculas():
 
 def test_idioma_sin_letras():
     assert detecta_idioma("1234") == "en"
+
+
+class BuscadorPorTexto:
+    """Encuentra unas filas u otras según lo que se le pregunta."""
+
+    def __init__(self, filas):
+        self.filas = filas
+
+    def busca(self, consulta, n):
+        return self.filas[consulta]
+
+
+def test_busca_tambien_con_las_preguntas(coleccion):
+    buscador = BuscadorPorTexto({"Aquiles fue el padre de Zeus": [0, 1], "Who was the father of Zeus?": [3]})
+    llm = LLMFalso({"questions": ["Who was the father of Zeus?", " ", 7, "sobra"]},
+                   {"evidence": "Zeus is the son of Cronus.", "verdict": "false", "explanation": "e", "citations": [1]})
+    v = Verificador(coleccion, buscador, llm, ConfigVerificacion(preguntas=1))
+    r = v.verifica("Aquiles fue el padre de Zeus")
+    assert r.preguntas == ["Who was the father of Zeus?"] and r.veredicto == "falso"
+    assert "zeus" in [f["doc_id"] for f in r.fragmentos]
+    assert r.t_busqueda >= 0.5                                  # incluye lo que tarda en generar las preguntas
+    assert "Who was the father" not in llm.prompts[1]           # el LLM que decide no ve las preguntas
+
+
+@pytest.mark.parametrize("rota", ["no es JSON", {"questions": "x"}, {}])
+def test_si_fallan_las_preguntas_se_busca_como_siempre(coleccion, rota):
+    buscador = BuscadorPorTexto({"Thor is the son of Odin": [0]})
+    r = Verificador(coleccion, buscador, LLMFalso(rota, BUENA), ConfigVerificacion(preguntas=2)).verifica("Thor is the son of Odin")
+    assert r.preguntas == [] and r.veredicto == "verdadero"
+
+
+def test_por_defecto_no_se_generan_preguntas(crea):
+    v = crea(BUENA)
+    v.verifica("Thor is the son of Odin")
+    assert len(v.llm.prompts) == 1
+
+
+def test_llm_sin_rag(coleccion):
+    llm = LLMFalso({"known_fact": "x", "verdict": "false", "explanation": "e", "citations": [1]})
+    r = Verificador(coleccion, None, llm, ConfigVerificacion(prompt="sin_rag")).verifica("Thor is a god")
+    assert (r.veredicto, r.citas, r.fragmentos) == ("falso", [], [])
+    with pytest.raises(ValueError):
+        Verificador(coleccion, None, llm, ConfigVerificacion())     # sin buscador, pero con prompt de pruebas
+
+
+def test_las_preguntas_pueden_guiar_al_llm(coleccion):
+    buscador = BuscadorPorTexto({"Thor is the son of Loki": [1], "Who was the father of Thor?": [0]})
+    llm = LLMFalso({"questions": ["Who was the father of Thor?"]}, {**BUENA, "verdict": "false"})
+    r = Verificador(coleccion, buscador, llm, ConfigVerificacion(preguntas=2, prompt="con_preguntas")).verifica("Thor is the son of Loki")
+    assert r.veredicto == "falso" and "- Who was the father of Thor?" in llm.prompts[1]
+    sin_prueba = LLMFalso({"questions": []}, {**BUENA, "verdict": "false", "evidence": ""})
+    v = Verificador(coleccion, buscador, sin_prueba, ConfigVerificacion(preguntas=2, prompt="con_preguntas"))
+    assert v.verifica("Thor is the son of Loki").veredicto == "sin_informacion"     # la regla de la prueba sigue valiendo
+    with pytest.raises(ValueError):
+        Verificador(coleccion, buscador, llm, ConfigVerificacion(prompt="con_preguntas"))

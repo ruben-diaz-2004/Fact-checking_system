@@ -15,7 +15,7 @@ from pathlib import Path
 import yaml
 
 POR_DEFECTO = Path("configs") / "final.yaml"
-METODOS = ("tfidf", "bm25", "densa", "hibrida")
+METODOS = ("tfidf", "bm25", "densa", "hibrida", "ninguno")
 
 
 class ErrorConfig(Exception):
@@ -45,6 +45,7 @@ class ConfigVerificacion:
     fragmentos: int = 5
     max_por_documento: int = 2
     candidatos: int = 200
+    preguntas: int = 0          # preguntas que se generan para buscar también con ellas (0: ninguna)
 
 
 @dataclass(frozen=True)
@@ -137,11 +138,22 @@ def busca_config():
     raise ErrorConfig(f"No encuentro {POR_DEFECTO}. Ejecuta el programa dentro del repositorio o usa --config.")
 
 
-def carga_config(ruta=None):
-    ruta = Path(ruta) if ruta else busca_config()
+def lee_yaml(ruta):
+    """El contenido del archivo. Con "parte_de: otro.yaml" solo hay que escribir lo que cambia."""
     if not ruta.exists():
         raise ErrorConfig(f"No existe el archivo de configuración {ruta}")
     contenido = yaml.safe_load(ruta.read_text(encoding="utf-8")) or {}
+    if "parte_de" not in contenido:
+        return contenido
+    base = lee_yaml(ruta.parent / contenido.pop("parte_de"))
+    for clave, valor in contenido.items():
+        base[clave] = {**base.get(clave, {}), **valor} if isinstance(valor, dict) else valor
+    return base
+
+
+def carga_config(ruta=None):
+    ruta = Path(ruta) if ruta else busca_config()
+    contenido = lee_yaml(ruta)
 
     raiz = (ruta.resolve().parent / contenido.pop("raiz", "..")).resolve()
     rutas = Rutas(raiz=raiz, datos=raiz / contenido.pop("datos", "data"))

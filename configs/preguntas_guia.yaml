@@ -1,0 +1,6 @@
+# Mejora: las preguntas sirven para buscar y además guían al LLM que decide.
+parte_de: final.yaml
+
+verificacion:
+  preguntas: 2
+  prompt: con_preguntas
