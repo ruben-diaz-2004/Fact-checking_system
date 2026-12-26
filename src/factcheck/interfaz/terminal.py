@@ -166,6 +166,14 @@ def evalua_generacion(config, args):
     return 0
 
 
+def evalua_compara(config, args):
+    from factcheck.evaluacion import comparacion, generacion
+    afirmaciones = generacion.carga_afirmaciones(config.rutas, args.afirmaciones)
+    sistemas = {n: lee_jsonl(config.rutas.resultados / f"{n}.jsonl", f"factcheck evalua generacion --nombre {n}")
+                for n in args.nombres}
+    print(comparacion.tabla(sistemas, afirmaciones))
+
+
 def evalua_juez(config, args):
     from tqdm import tqdm
     from factcheck.evaluacion import conjuntos, generacion, juez
@@ -265,6 +273,10 @@ def crea_parser():
         p.add_argument("--afirmaciones", default="afirmaciones.jsonl", help="archivo de data/ con las afirmaciones")
         if nombre == "generacion":
             p.add_argument("--modelo", dest="modelo_llm", help="otro modelo del servidor")
+
+    p = orden(evalua, "compara", evalua_compara, "compara sistemas ya evaluados (el primero es la referencia)")
+    p.add_argument("nombres", nargs="+", help="nombres de archivos de data/resultados/, sin .jsonl")
+    p.add_argument("--afirmaciones", default="afirmaciones.jsonl", help="archivo de data/ con las afirmaciones")
 
     conjuntos = grupo("conjuntos", "conjuntos de evaluación")
     orden(conjuntos, "crea", conjuntos_crea, "crea queries.jsonl y afirmaciones.jsonl desde las revisiones a mano")

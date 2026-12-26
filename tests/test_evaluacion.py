@@ -2,7 +2,7 @@ import pytest
 from conftest import LLMFalso, fragmento
 
 from factcheck.archivos import lee_jsonl
-from factcheck.evaluacion import candidatas, conjuntos, generacion, juez, reproduce
+from factcheck.evaluacion import candidatas, comparacion, conjuntos, generacion, juez, reproduce
 from factcheck.evaluacion.metricas import f1, intervalo, metricas_ranking
 
 
@@ -85,3 +85,26 @@ def test_propone_afirmaciones():
     llm = LLMFalso({"true_claim": "T", "false_claim": "F", "claims": ["a", "b", "c"], "claim": "X", "invented": "i"})
     etiquetas = [c["etiqueta"] for c in candidatas.propone_afirmaciones([query], [fragmento("d1_c01", "x")], llm)]
     assert etiquetas[:2] == ["verdadero", "falso"] and set(etiquetas[2:]) == {"sin_informacion"}
+
+
+def test_comparacion():
+    afirmaciones = [{"aid": f"a{i}", "etiqueta": e, "idioma": "en" if i else "es", "qid": q, "relevant_ids": ["d"] if q else []}
+                    for i, (e, q) in enumerate([("verdadero", "q1"), ("falso", "q1"), ("sin_informacion", "")])]
+
+    def sistema(*veredictos, docs=("d",)):
+        return [{"aid": f"a{i}", "veredicto": v, "docs_recuperados": list(docs), "docs_citados": list(docs), "citas": [],
+                 "prueba_literal": False, "t_busqueda": 0, "t_llm": 1} for i, v in enumerate(veredictos)]
+    base, sin_corpus = sistema("verdadero", "verdadero", "sin_informacion"), sistema("falso", "falso", None, docs=())
+    m = comparacion.medidas(base, afirmaciones)
+    assert m["Acierto en verdaderas y falsas"] == 0.5 and m["Da un veredicto equivocado"] == pytest.approx(1 / 3)
+    assert comparacion.matriz(sin_corpus, afirmaciones) == [[0, 1, 0, 0], [0, 1, 0, 0], [0, 0, 0, 1]]
+    (media, _, _), gana, pierde = comparacion.diferencia(sin_corpus, base, afirmaciones)
+    assert (media, gana, pierde) == (pytest.approx(-1 / 3), 1, 2)
+    assert "no puede" in comparacion.tabla({"base": base, "sin corpus": sin_corpus}, afirmaciones)
+
+
+def test_intervalo_por_familias_es_mas_ancho_si_se_repiten():
+    valores = [0, 1] * 20
+    _, a, b = comparacion.intervalo_por_familias(valores, range(40))
+    _, c, d = comparacion.intervalo_por_familias([v for v in valores for _ in range(4)], [i for i in range(40) for _ in range(4)])
+    assert (a, b) == (c, d)         # repetir cada caso cuatro veces no da más certeza
