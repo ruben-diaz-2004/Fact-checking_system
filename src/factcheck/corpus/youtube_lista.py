@@ -10,27 +10,16 @@ duración, visualizaciones) sin descargarlos. Después se filtran:
   - duración entre 3 y 60 minutos;
   - como mucho MAX_POR_CANAL vídeos por canal (los más vistos), para que ningún canal domine.
 
-IMPORTANTE: YouTube bloquea las IP de servidores en la nube, así que este script
-hay que ejecutarlo en un ordenador personal (por ejemplo, tu portátil con WSL).
+IMPORTANTE: YouTube bloquea las IP de servidores en la nube, así que hay que
+ejecutarlo en un ordenador personal.
 
-Uso (desde la carpeta principal del repositorio, con el entorno activado):
-    python src/lista_youtube.py
-
-Se puede interrumpir con Ctrl+C: los canales ya listados se guardan y no se repiten.
-
-Salida:
-    data/raw/youtube/candidatos.csv   -> vídeos elegidos (para revisarlos a mano)
-    data/raw/youtube/todos.csv        -> todos los vídeos listados, para consultar
+Es un paso de selección: el resultado se revisó a mano y está en data/youtube_seleccion.csv.
 """
 
 import re
-import time
-from pathlib import Path
 
 import pandas as pd
 from yt_dlp import YoutubeDL
-
-CARPETA_SALIDA = Path(__file__).resolve().parents[1] / "data" / "raw" / "youtube"
 
 MAX_POR_CANAL = 30
 DURACION_MIN, DURACION_MAX = 3 * 60, 60 * 60    # en segundos
@@ -149,13 +138,13 @@ def clasificar(titulo):
     return ";".join(mitos) if mitos else None
 
 
-def listar_canal(canal, url):
+def listar_canal(carpeta, canal, url):
     """
     Lista los vídeos de un canal con yt-dlp, sin descargar nada.
     El listado se guarda en data/raw/youtube/listados/ para no repetirlo si se vuelve a
-    ejecutar el script (por ejemplo, tras interrumpirlo con Ctrl+C).
+    ejecutar (por ejemplo, tras interrumpirlo con Ctrl+C).
     """
-    cache = CARPETA_SALIDA / "listados" / (re.sub(r"\W+", "_", canal).strip("_") + ".csv")
+    cache = carpeta / "listados" / (re.sub(r"\W+", "_", canal).strip("_") + ".csv")
     if cache.exists():
         print("  (ya listado antes: se lee del disco)")
         return pd.read_csv(cache).to_dict("records")
@@ -173,62 +162,27 @@ def listar_canal(canal, url):
     return videos
 
 
-def main():
-    CARPETA_SALIDA.mkdir(parents=True, exist_ok=True)
-    todos, elegidos, resumen = [], [], []
-
+def lista(rutas):
+    """Vídeos candidatos de cada canal: data/raw/youtube/candidatos.csv."""
+    carpeta = rutas.raw / "youtube"
+    carpeta.mkdir(parents=True, exist_ok=True)
+    elegidos = []
     for c in CANALES:
-        print(f"Listando {c['canal']}... (los canales grandes pueden tardar varios minutos)")
-        inicio = time.time()
-        try:
-            videos = listar_canal(c["canal"], c["url"])
-        except Exception as e:
-            print(f"  ERROR: no se pudo listar ({e}). Revisa la URL del canal.")
-            resumen.append({"canal": c["canal"], "listados": 0, "pasan_filtro": 0, "elegidos": 0})
-            continue
-
         filas = []
-        for v in videos:
+        for v in listar_canal(carpeta, c["canal"], c["url"]):
             titulo = v.get("title") or ""
-            duracion = v.get("duration")
-            duracion = None if pd.isna(duracion) else duracion
-            vistas = v.get("view_count")
-            vistas = None if pd.isna(vistas) else vistas
+            duracion = None if pd.isna(v.get("duration")) else v["duration"]
+            vistas = 0 if pd.isna(v.get("view_count")) else v["view_count"]
             mitologia = clasificar(titulo)
-            if c.get("exigir") and c["exigir"].lower() not in titulo.lower():
-                mitologia = None
-            ok_duracion = duracion is None or DURACION_MIN <= duracion <= DURACION_MAX
-            fila = {"canal": c["canal"], "nivel": c["nivel"], "video_id": v.get("id"),
-                    "titulo": titulo, "duracion_min": round(duracion / 60, 1) if duracion else None,
-                    "visualizaciones": vistas, "mitologia": mitologia,
-                    "url": f"https://www.youtube.com/watch?v={v.get('id')}",
-                    "pasa": bool(mitologia) and ok_duracion}
-            filas.append(fila)
-        todos += filas
-
-        # Se quedan los MAX_POR_CANAL más vistos de los que pasan el filtro
-        pasan = sorted([f for f in filas if f["pasa"]],
-                       key=lambda f: f["visualizaciones"] or 0, reverse=True)
-        elegidos += pasan[:MAX_POR_CANAL]
-        resumen.append({"canal": c["canal"], "listados": len(filas),
-                        "pasan_filtro": len(pasan), "elegidos": min(len(pasan), MAX_POR_CANAL)})
-        print(f"  {len(filas)} vídeos, {len(pasan)} pasan el filtro ({time.time() - inicio:.0f} s)")
-
-    pd.DataFrame(todos).to_csv(CARPETA_SALIDA / "todos.csv", index=False)
-    df = pd.DataFrame(elegidos).drop(columns="pasa")
-    df.to_csv(CARPETA_SALIDA / "candidatos.csv", index=False)
-
-    # --- Resumen ---
-    print("\n" + "=" * 70)
-    print(pd.DataFrame(resumen).to_string(index=False))
-    print("=" * 70)
-    print(f"TOTAL elegidos: {len(df)}  ->  {CARPETA_SALIDA / 'candidatos.csv'}")
-    if len(df):
-        df = df.copy()
-        print(f"Horas de vídeo: {df['duracion_min'].sum() / 60:.1f}")
-        print("\nPor nivel y mitología:")
-        print(df.groupby(["nivel", "mitologia"]).size().to_string())
-
-
-if __name__ == "__main__":
-    main()
+            if not mitologia or (c.get("exigir") and c["exigir"].lower() not in titulo.lower()):
+                continue
+            if duracion is not None and not DURACION_MIN <= duracion <= DURACION_MAX:
+                continue
+            filas.append({"canal": c["canal"], "nivel": c["nivel"], "video_id": v.get("id"), "titulo": titulo,
+                          "duracion_min": round(duracion / 60, 1) if duracion else None, "visualizaciones": vistas,
+                          "mitologia": mitologia, "url": f"https://www.youtube.com/watch?v={v.get('id')}"})
+        filas.sort(key=lambda f: f["visualizaciones"], reverse=True)
+        elegidos += filas[:MAX_POR_CANAL]
+        print(f"  {c['canal']}: {len(filas)} pasan el filtro")
+    pd.DataFrame(elegidos).to_csv(carpeta / "candidatos.csv", index=False)
+    print(f"{len(elegidos)} candidatos en {carpeta / 'candidatos.csv'}: hay que revisarlos a mano")

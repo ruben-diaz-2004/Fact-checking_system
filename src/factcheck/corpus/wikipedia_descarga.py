@@ -1,30 +1,26 @@
 """
-Lista de artículos de Wikipedia (en inglés) sobre mitología griega, romana y nórdica.
+Descarga de los artículos de Wikipedia (en inglés) con su API.
 
-Recorre el árbol de categorías de Wikipedia con su API, empezando en las categorías
-raíz de cada mitología y bajando hasta una profundidad máxima. Se salta las
-subcategorías de cultura pop, arte, geografía y arqueología, y descarta los
-artículos cuyo título indica una obra moderna (cómics, películas, cuadros...).
+Por defecto se descargan los artículos del manifiesto (data/manifiesto_corpus.csv), los mismos que forman
+el corpus entregado. La lista también se puede rehacer desde cero recorriendo el árbol de categorías, pero
+Wikipedia cambia: saldrá otra distinta.
 
-Guarda dos CSV para revisarlos antes de descargar los textos:
-    data/raw/wikipedia/lista_articulos.csv   -> artículos que entran
-    data/raw/wikipedia/descartados.csv       -> artículos descartados por el título
+La API solo da el texto plano de la versión actual de un artículo. Se guarda su número de revisión, y
+"factcheck corpus comprueba" dice qué artículos han cambiado respecto al corpus entregado.
 
-Uso (desde la carpeta principal del repositorio, con el entorno activado):
-    python src/lista_wikipedia.py --contacto tu_correo@ejemplo.com
-    python src/lista_wikipedia.py --contacto tu_correo@ejemplo.com --profundidad 2
+La descarga se puede interrumpir y retomar: lo ya descargado no se repite.
 """
 
-import argparse
+import json
 import re
 import time
-from collections import Counter, deque
-from pathlib import Path
+from collections import deque
 
 import pandas as pd
 import requests
+from tqdm import tqdm
 
-# --- Configuración ------------------------------------------------------------
+from factcheck.archivos import lee_jsonl
 
 API_URL = "https://en.wikipedia.org/w/api.php"
 
@@ -66,11 +62,6 @@ EXCLUIR_TITULOS = [
 PAUSA = 0.2          # segundos entre peticiones a la API
 MAX_INTENTOS = 5     # reintentos si Wikipedia nos frena o falla la conexión
 
-# Carpeta de salida (data/raw/wikipedia, dentro del repositorio)
-CARPETA_SALIDA = Path(__file__).resolve().parents[1] / "data" / "raw" / "wikipedia"
-
-
-# --- Funciones ----------------------------------------------------------------
 
 def peticion(sesion, params):
     """
@@ -176,62 +167,94 @@ def recorrer(sesion, mitologia, raiz, profundidad_max, articulos, descartados, f
     return len(visitadas), saltadas
 
 
-# --- Programa principal ---------------------------------------------------------
+def descargar_articulo(sesion, pageid):
+    """
+    Pide a la API el texto plano completo de un artículo, su URL y su revisión.
+    Devuelve un diccionario, o None si no se pudo descargar.
+    """
+    params = {
+        "action": "query",
+        "prop": "extracts|info|revisions",
+        "pageids": pageid,
+        "explaintext": 1,            # texto plano, sin HTML
+        "exsectionformat": "wiki",   # secciones marcadas como == Sección ==
+        "inprop": "url",
+        "rvprop": "ids",
+        "format": "json",
+        "maxlag": "5",
+    }
+    for _ in range(3):
+        datos = peticion(sesion, params)
+        time.sleep(PAUSA)
+        if datos is None:
+            return None
+        if "error" in datos:  # p. ej. "maxlag": los servidores van cargados
+            time.sleep(5)
+            continue
+        pagina = datos["query"]["pages"][str(pageid)]
+        if "missing" in pagina:  # el artículo ya no existe
+            return None
+        return {
+            "pageid": pageid,
+            "titulo": pagina["title"],
+            "url": pagina.get("fullurl", ""),
+            "revid": pagina.get("revisions", [{}])[0].get("revid"),
+            "texto": pagina.get("extract", ""),
+        }
+    return None
 
-def main():
-    parser = argparse.ArgumentParser(description="Lista de artículos de mitología en Wikipedia")
-    parser.add_argument("--contacto", required=True,
-                        help="Correo de contacto (Wikipedia lo pide en el User-Agent)")
-    parser.add_argument("--profundidad", type=int, default=3,
-                        help="Niveles de subcategorías a recorrer (por defecto: 3)")
-    args = parser.parse_args()
 
+def crea_sesion(contacto):
     sesion = requests.Session()
-    sesion.headers["User-Agent"] = f"FactCheckingMitologia/0.2 (proyecto UC3M; {args.contacto})"
+    sesion.headers["User-Agent"] = f"FactCheckingMitologia/1.0 (proyecto UC3M; {contacto})"
+    return sesion
 
+
+def lista(rutas, contacto, profundidad=3):
+    """Rehace la lista de artículos desde las categorías: data/raw/wikipedia/lista_articulos.csv."""
+    sesion = crea_sesion(contacto)
     articulos, descartados, fallidas = {}, {}, []
     for mitologia, raiz in RAICES.items():
-        print(f"Recorriendo {raiz} (profundidad {args.profundidad})...")
-        n_cat, n_saltadas = recorrer(sesion, mitologia, raiz, args.profundidad,
-                                     articulos, descartados, fallidas)
-        n_art = sum(mitologia in a["mitologias"] for a in articulos.values())
-        print(f"  {n_cat} categorías vistas, {n_saltadas} saltadas, {n_art} artículos\n")
-
-    # Pasamos a tablas y guardamos
+        print(f"Recorriendo {raiz}...")
+        recorrer(sesion, mitologia, raiz, profundidad, articulos, descartados, fallidas)
     df = pd.DataFrame(articulos.values())
     df["mitologias"] = df["mitologias"].apply(lambda s: ";".join(sorted(s)))
-    df = df.sort_values(["mitologias", "titulo"]).reset_index(drop=True)
-    df_desc = pd.DataFrame(descartados.values(), columns=["titulo", "categoria"])
+    df = df.sort_values(["mitologias", "titulo"])
 
-    CARPETA_SALIDA.mkdir(parents=True, exist_ok=True)
-    ruta = CARPETA_SALIDA / "lista_articulos.csv"
-    ruta_desc = CARPETA_SALIDA / "descartados.csv"
-    df.to_csv(ruta, index=False)
-    df_desc.to_csv(ruta_desc, index=False)
-
-    # --- Resumen para revisar la lista ---
-    print("=" * 60)
-    print(f"TOTAL: {len(df)} artículos únicos  ->  {ruta}")
-    print(f"Descartados por el título: {len(df_desc)}  ->  {ruta_desc}")
+    carpeta = rutas.raw / "wikipedia"
+    carpeta.mkdir(parents=True, exist_ok=True)
+    df.to_csv(carpeta / "lista_articulos.csv", index=False)
+    pd.DataFrame(descartados.values(), columns=["titulo", "categoria"]).to_csv(carpeta / "descartados.csv", index=False)
+    print(f"{len(df)} artículos, {len(descartados)} descartados por el título")
     if fallidas:
-        print(f"ATENCIÓN: {len(fallidas)} categorías no se pudieron leer: {fallidas}")
-    else:
-        print("Todas las categorías se leyeron sin errores.")
-    print("=" * 60)
-    print("\nArtículos por mitología (uno puede estar en varias):")
-    print(df["mitologias"].value_counts().to_string())
-    print("\nArtículos por profundidad:")
-    print(df["profundidad"].value_counts().sort_index().to_string())
-    print("\nLas 20 ramas que más artículos aportan (para detectar basura):")
-    for rama, n in Counter(df["rama"]).most_common(20):
-        print(f"  {n:5d}  {rama}")
-    print("\nMuestra aleatoria de 20 títulos que ENTRAN:")
-    for t in df["titulo"].sample(min(20, len(df)), random_state=0):
-        print(f"  - {t}")
-    print("\nMuestra aleatoria de 15 títulos DESCARTADOS:")
-    for t in df_desc["titulo"].sample(min(15, len(df_desc)), random_state=0):
-        print(f"  - {t}")
+        print(f"ATENCIÓN: no se pudieron leer {len(fallidas)} categorías: {fallidas}")
+    return df
 
 
-if __name__ == "__main__":
-    main()
+def lista_del_manifiesto(rutas):
+    manifiesto = pd.read_csv(rutas.manifiesto, dtype=str)
+    wiki = manifiesto[manifiesto["fuente"] == "wikipedia"]
+    return pd.DataFrame({"pageid": wiki["doc_id"].str.removeprefix("wiki_").astype(int), "titulo": wiki["titulo"],
+                         "mitologias": wiki["mitologia"], "categoria": ""})
+
+
+def descarga(rutas, contacto, rehacer_lista=False):
+    """Descarga los artículos que falten: data/raw/wikipedia/articulos.jsonl."""
+    articulos = lista(rutas, contacto) if rehacer_lista else lista_del_manifiesto(rutas)
+    salida = rutas.raw / "wikipedia" / "articulos.jsonl"
+    salida.parent.mkdir(parents=True, exist_ok=True)
+    hechos = {a["pageid"] for a in lee_jsonl(salida)} if salida.exists() else set()
+    pendientes = articulos[~articulos["pageid"].isin(hechos)]
+    sesion, fallidos = crea_sesion(contacto), []
+    with open(salida, "a", encoding="utf-8") as f:
+        for fila in tqdm(pendientes.itertuples(), total=len(pendientes), desc="Wikipedia"):
+            articulo = descargar_articulo(sesion, int(fila.pageid))
+            if articulo is None:
+                fallidos.append(fila.titulo)
+                continue
+            articulo["mitologias"], articulo["categoria"] = fila.mitologias, fila.categoria
+            f.write(json.dumps(articulo, ensure_ascii=False) + "\n")
+            f.flush()
+    print(f"Wikipedia: {len(hechos) + len(pendientes) - len(fallidos)} artículos en {salida}")
+    if fallidos:
+        print(f"{len(fallidos)} no se han podido descargar (repite el comando para reintentarlo): {fallidos[:10]}")

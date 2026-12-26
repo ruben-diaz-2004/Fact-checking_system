@@ -1,43 +1,27 @@
 """
-Descarga artículos de mitología de World History Encyclopedia (WHE).
+World History Encyclopedia (WHE), con licencia CC BY-NC-SA 4.0.
 
-WHE publica todo su contenido con licencia CC BY-NC-SA 4.0 y ofrece cada página
-en Markdown añadiendo ".md" a la URL. Pide no hacer más de una petición por segundo.
+El sitio ofrece cada página en Markdown añadiendo ".md" a su URL y pide como mucho una petición por segundo.
 
-Cómo se eligen los artículos (WHE no tiene categorías que podamos usar):
-  1. Se descarga el índice completo del sitio (sitemap.txt).
-  2. "Definiciones" (páginas tipo /Zeus/): entran si su nombre coincide con el
-     título de algún artículo de nuestra lista de mitología de Wikipedia.
-  3. "Artículos" (páginas tipo /article/123/titulo/): entran si su título contiene
-     palabras de mitología griega, romana o nórdica, y ninguna de la lista de descarte.
-  4. Las listas de descarte se ajustaron revisando a mano todos los candidatos.
+data/whe_paginas.csv fija qué páginas forman el corpus y el identificador de cada una. Antes el identificador
+era la posición en el índice del sitio, y si WHE añadía una página cambiaban todos los siguientes.
+"actualiza_lista" busca páginas nuevas sin tocar los identificadores que ya existen.
 
-Primero conviene ver solo la lista de candidatos (no descarga nada más):
-    python src/descarga_whe.py --solo-lista
-Y después, descargar:
-    python src/descarga_whe.py
-
-Salida:
-    data/raw/whe/candidatos.csv     -> lista de páginas elegidas (para revisarla)
-    data/raw/whe/paginas/*.md       -> cada página descargada, tal cual
-    data/processed/whe.jsonl        -> documentos limpios (mismo formato que clasicos.jsonl)
+Cómo se eligieron las páginas:
+  - Definiciones (/Zeus/): si su nombre coincide con el título de un artículo de nuestra lista de Wikipedia.
+  - Artículos (/article/123/titulo/): si su título contiene palabras de nuestras mitologías y ninguna de la
+    lista de descarte. Las listas se ajustaron revisando a mano todos los candidatos.
 """
 
-import argparse
-import json
+import hashlib
 import re
 import time
-from pathlib import Path
 
 import pandas as pd
 import requests
 from tqdm import tqdm
 
-RAIZ = Path(__file__).resolve().parents[1]
-CARPETA_RAW = RAIZ / "data" / "raw" / "whe"
-CARPETA_PAGINAS = CARPETA_RAW / "paginas"
-LISTA_WIKIPEDIA = RAIZ / "data" / "raw" / "wikipedia" / "lista_articulos.csv"
-RUTA_SALIDA = RAIZ / "data" / "processed" / "whe.jsonl"
+from factcheck.archivos import escribe_jsonl
 
 BASE = "https://www.worldhistory.org"
 PAUSA = 1.1   # WHE pide como máximo una petición por segundo
@@ -92,26 +76,27 @@ def normalizar(texto):
     return " ".join(re.sub(r"[^\w\s]", "", texto).split())
 
 
-def mitologia_por_palabras(texto):
-    """Asigna mitología a un artículo según las palabras de su URL."""
-    t = texto.lower()
-    if any(p in t for p in ["norse", "viking", "odin", "thor", "loki", "freyja", "frigg", "baldr",
-                            "ragnar", "valhalla", "valkyr", "yggdrasil", "edda"]):
+NORDICAS = {"norse", "viking", "vikings", "odin", "thor", "loki", "freyja", "frigg", "baldr", "ragnarok", "valhalla",
+            "valkyrie", "valkyries", "yggdrasil", "edda"}
+ROMANAS = {"roman", "romans", "jupiter", "juno", "venus", "mars", "minerva", "aeneid", "ovid"}
+
+
+def mitologia_por_palabras(nombre):
+    """Asigna mitología a una página por las palabras enteras de su URL ("authority" no es "thor")."""
+    palabras = set(re.split(r"[-_]+", nombre.lower()))
+    if palabras & NORDICAS:
         return "nordica"
-    if any(p in t for p in ["roman", "jupiter", "juno", "venus", "mars-", "minerva", "aeneid", "ovid"]):
-        return "griega;romana"
-    return "griega"
+    return "griega;romana" if palabras & ROMANAS else "griega"
 
 
-def elegir_candidatos(sesion):
-    """Descarga el sitemap y elige las páginas de mitología. Devuelve un DataFrame."""
+def elige_paginas(sesion, lista_wikipedia):
+    """Descarga el índice del sitio y elige las páginas de mitología."""
     resp = sesion.get(f"{BASE}/sitemap.txt", timeout=60)
     resp.raise_for_status()
     urls = [u.strip() for u in resp.text.split("\n") if u.strip().startswith(BASE)]
-    print(f"Páginas en el índice de WHE: {len(urls)}")
 
     # Títulos de Wikipedia normalizados -> mitologías
-    wiki = pd.read_csv(LISTA_WIKIPEDIA)
+    wiki = pd.read_csv(lista_wikipedia)
     titulos_wiki = dict(zip(wiki["titulo"].map(normalizar), wiki["mitologias"]))
 
     candidatos = []
@@ -136,9 +121,7 @@ def elegir_candidatos(sesion):
                 candidatos.append({"url": url, "tipo": "articulo", "nombre": partes[2],
                                    "mitologia": mitologia_por_palabras(slug)})
 
-    df = pd.DataFrame(candidatos).drop_duplicates("url").reset_index(drop=True)
-    df["doc_id"] = [f"whe_{i + 1:03d}" for i in range(len(df))]
-    return df
+    return pd.DataFrame(candidatos).drop_duplicates("url")
 
 
 def limpiar_markdown(md):
@@ -183,31 +166,40 @@ def limpiar_markdown(md):
     return titulo, autor, texto
 
 
-def main():
-    parser = argparse.ArgumentParser(description="Descarga de World History Encyclopedia")
-    parser.add_argument("--solo-lista", action="store_true",
-                        help="Solo elige y guarda los candidatos, sin descargar las páginas")
-    args = parser.parse_args()
+def id_de_url(url):
+    """Identificador de una página nueva: depende solo de su URL."""
+    return "whe_" + hashlib.sha256(url.encode("utf-8")).hexdigest()[:10]
 
+
+def crea_sesion():
     sesion = requests.Session()
-    sesion.headers["User-Agent"] = "FactCheckingMitologia/0.2 (proyecto UC3M)"
-    CARPETA_PAGINAS.mkdir(parents=True, exist_ok=True)
+    sesion.headers["User-Agent"] = "FactCheckingMitologia/1.0 (proyecto UC3M)"
+    return sesion
 
-    # 1. Lista de candidatos
-    candidatos = elegir_candidatos(sesion)
-    candidatos.to_csv(CARPETA_RAW / "candidatos.csv", index=False)
-    print(f"Candidatos: {len(candidatos)}  ->  {CARPETA_RAW / 'candidatos.csv'}")
-    print(candidatos.groupby(["tipo", "mitologia"]).size().to_string())
-    print("\nMuestra de 25 candidatos:")
-    for fila in candidatos.sample(min(25, len(candidatos)), random_state=0).itertuples():
-        print(f"  [{fila.tipo:10s}] {fila.nombre}")
-    if args.solo_lista:
-        return
 
-    # 2. Descarga de cada página en Markdown (se salta las que ya están)
-    fallidas = []
-    for fila in tqdm(candidatos.itertuples(), total=len(candidatos), desc="Descargando"):
-        ruta = CARPETA_PAGINAS / f"{fila.doc_id}.md"
+def combina_lista(actuales, elegidas):
+    """Añade a la lista las páginas nuevas. Las que ya estaban conservan su identificador."""
+    nuevas = elegidas[~elegidas["url"].isin(actuales["url"])].copy()
+    nuevas["doc_id"] = nuevas["url"].map(id_de_url)
+    return pd.concat([actuales, nuevas[actuales.columns]], ignore_index=True)
+
+
+def actualiza_lista(rutas):
+    """Busca páginas nuevas en el índice del sitio y las añade a data/whe_paginas.csv."""
+    ruta = rutas.datos / "whe_paginas.csv"
+    actuales = pd.read_csv(ruta)
+    completa = combina_lista(actuales, elige_paginas(crea_sesion(), rutas.raw / "wikipedia" / "lista_articulos.csv"))
+    completa.to_csv(ruta, index=False)
+    print(f"WHE: {len(completa) - len(actuales)} páginas nuevas (revísalas en {ruta})")
+
+
+def descarga(rutas):
+    """Descarga las páginas que falten de data/whe_paginas.csv."""
+    carpeta = rutas.raw / "whe" / "paginas"
+    carpeta.mkdir(parents=True, exist_ok=True)
+    sesion, fallidas, paginas = crea_sesion(), [], pd.read_csv(rutas.datos / "whe_paginas.csv")
+    for fila in tqdm(paginas.itertuples(), total=len(paginas), desc="WHE"):
+        ruta = carpeta / f"{fila.doc_id}.md"
         if ruta.exists():
             continue
         try:
@@ -215,39 +207,25 @@ def main():
             resp.raise_for_status()
             ruta.write_text(resp.text, encoding="utf-8")
         except requests.RequestException as e:
-            fallidas.append((fila.url, str(e)))
+            fallidas.append(f"{fila.url}: {e}")
         time.sleep(PAUSA)
+    print(f"WHE: {len(paginas) - len(fallidas)} de {len(paginas)} páginas descargadas")
+    for f in fallidas[:10]:
+        print(f"  {f}")
 
-    # 3. Limpieza y documentos
+
+def procesa(rutas):
+    """Páginas descargadas -> data/processed/whe.jsonl."""
     docs = []
-    for fila in candidatos.itertuples():
-        ruta = CARPETA_PAGINAS / f"{fila.doc_id}.md"
+    for fila in pd.read_csv(rutas.datos / "whe_paginas.csv").itertuples():
+        ruta = rutas.raw / "whe" / "paginas" / f"{fila.doc_id}.md"
         if not ruta.exists():
             continue
         titulo, autor, texto = limpiar_markdown(ruta.read_text(encoding="utf-8"))
         if len(texto.split()) < 30:
             continue
-        docs.append({"doc_id": fila.doc_id, "titulo": titulo or fila.nombre,
-                     "obra": "World History Encyclopedia", "autor": autor,
-                     "tipo_fuente": "divulgativa", "mitologia": fila.mitologia,
-                     "url": fila.url, "texto": texto})
-
-    RUTA_SALIDA.parent.mkdir(parents=True, exist_ok=True)
-    with open(RUTA_SALIDA, "w", encoding="utf-8") as f:
-        for doc in docs:
-            f.write(json.dumps(doc, ensure_ascii=False) + "\n")
-
-    # --- Resumen ---
-    palabras = pd.Series([len(d["texto"].split()) for d in docs])
-    print("\n" + "=" * 60)
-    print(f"Documentos: {len(docs)}  ->  {RUTA_SALIDA}")
-    print(f"Descargas fallidas: {len(fallidas)}" + (" (vuelve a ejecutar para reintentar)" if fallidas else ""))
-    print(f"Palabras: total {palabras.sum():,}, mediana por documento {palabras.median():.0f}")
-    print("=" * 60)
-    if docs:
-        d = docs[0]
-        print(f"\nEjemplo [{d['doc_id']}] {d['titulo']} ({d['autor']}):\n{d['texto'][:400]}...")
-
-
-if __name__ == "__main__":
-    main()
+        docs.append({"doc_id": fila.doc_id, "titulo": titulo or fila.nombre, "obra": "World History Encyclopedia",
+                     "autor": autor, "tipo_fuente": "divulgativa", "mitologia": fila.mitologia, "url": fila.url,
+                     "texto": texto})
+    escribe_jsonl(docs, rutas.processed / "whe.jsonl")
+    print(f"WHE: {len(docs)} documentos")

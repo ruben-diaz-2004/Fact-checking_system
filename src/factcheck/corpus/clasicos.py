@@ -1,27 +1,41 @@
 """
-Parte las fuentes clásicas descargadas por descarga_clasicos.py en DOCUMENTOS
-(cada canto, libro, poema, himno, fábula o capítulo es un documento) y quita
-todo lo que no es el texto de la obra: prólogos, introducciones, notas a pie de
-página y comentarios de los traductores, índices y licencias de Gutenberg.
+Fuentes clásicas: libros de Project Gutenberg y Apolodoro (Perseus Digital Library).
 
-Entrada:  data/raw/clasicos/*.txt y *.xml
-Salida:   data/processed/clasicos.jsonl  (un documento por línea)
-
-Uso (desde la carpeta principal del repositorio, con el entorno activado):
-    python src/procesa_clasicos.py
+descarga: guarda cada obra tal cual en data/raw/clasicos/.
+procesa:  la parte en documentos (canto, libro, poema, himno, fábula o capítulo) y quita todo lo que no es
+          la obra: prólogos, notas y comentarios de los traductores, índices y licencias.
 """
 
-import json
 import re
 import string
+import time
 import xml.etree.ElementTree as ET
-from pathlib import Path
 
-import pandas as pd
+import requests
 
-RAIZ = Path(__file__).resolve().parents[1]
-CARPETA_RAW = RAIZ / "data" / "raw" / "clasicos"
-RUTA_SALIDA = RAIZ / "data" / "processed" / "clasicos.jsonl"
+from factcheck.archivos import escribe_jsonl
+
+# Libros de Gutenberg: nombre de fichero -> número de ebook
+GUTENBERG = {
+    "hesiodo_himnos_homericos": 348,   # Hesíodo + Himnos homéricos (Evelyn-White)
+    "iliada": 2199,                    # Homero, Ilíada (Butler, prosa)
+    "odisea": 1727,                    # Homero, Odisea (Butler, prosa)
+    "ovidio_metamorfosis_1": 21765,    # Ovidio, Metamorfosis libros I-VII (Riley)
+    "ovidio_metamorfosis_2": 26073,    # Ovidio, Metamorfosis libros VIII-XV (Riley)
+    "edda_poetica": 73533,             # Edda poética (Bellows)
+    "edda_prosa": 18947,               # Edda en prosa / Younger Edda
+    "bulfinch_age_of_fable": 3327,     # Bulfinch, The Age of Fable (divulgativa)
+}
+URL_TEXTO_GUTENBERG = "https://www.gutenberg.org/ebooks/{}.txt.utf-8"
+
+# Apolodoro en Perseus (traducción inglesa de Frazer, 1921)
+URL_PERSEUS = ("https://raw.githubusercontent.com/PerseusDL/canonical-greekLit/master/"
+               "data/tlg0548/{obra}/tlg0548.{obra}.perseus-eng2.xml")
+PERSEUS = {
+    "apolodoro_biblioteca": "tlg001",
+    "apolodoro_epitome": "tlg002",
+}
+
 
 URL_GUTENBERG = "https://www.gutenberg.org/ebooks/{}"
 MIN_PALABRAS = 30   # los documentos más cortos (títulos sueltos, fragmentos mínimos) se descartan
@@ -29,9 +43,9 @@ MIN_PALABRAS = 30   # los documentos más cortos (títulos sueltos, fragmentos m
 
 # --- Utilidades comunes --------------------------------------------------------
 
-def leer_gutenberg(nombre):
+def leer_gutenberg(carpeta, nombre):
     """Lee un libro de Gutenberg y devuelve sus líneas, sin la cabecera ni la licencia."""
-    texto = (CARPETA_RAW / f"{nombre}.txt").read_text(encoding="utf-8")
+    texto = (carpeta / f"{nombre}.txt").read_text(encoding="utf-8")
     inicio = texto.index("*** START OF")
     inicio = texto.index("\n", inicio) + 1
     fin = texto.index("*** END OF")
@@ -83,8 +97,8 @@ def titulo_bonito(titulo):
 
 # --- Homero: Ilíada y Odisea (un documento por canto) ---------------------------
 
-def homero(nombre, obra, numero, prefijo):
-    lineas = leer_gutenberg(nombre)
+def homero(carpeta, nombre, obra, numero, prefijo):
+    lineas = leer_gutenberg(carpeta, nombre)
     # La Odisea trae al final las notas de Butler: se corta en "FOOTNOTES:"
     fin = next((i for i, l in enumerate(lineas) if l.startswith("FOOTNOTES:")), len(lineas))
     lineas = lineas[:fin]
@@ -103,8 +117,8 @@ def homero(nombre, obra, numero, prefijo):
 
 # --- Hesíodo, Himnos homéricos y Ciclo épico ------------------------------------
 
-def hesiodo():
-    lineas = leer_gutenberg("hesiodo_himnos_homericos")
+def hesiodo(carpeta):
+    lineas = leer_gutenberg(carpeta, "hesiodo_himnos_homericos")
     # El texto de las obras va desde "HESIOD’S WORKS AND DAYS" hasta las notas finales
     ini = next(i for i, l in enumerate(lineas) if l.startswith("HESIOD’S WORKS AND DAYS"))
     fin = next(i for i in range(ini, len(lineas)) if lineas[i].strip() == "ENDNOTES")
@@ -148,8 +162,8 @@ def hesiodo():
 
 # --- Ovidio, Metamorfosis (un documento por fábula) -----------------------------
 
-def ovidio(nombre, numero, prefijo):
-    lineas = leer_gutenberg(nombre)
+def ovidio(carpeta, nombre, numero, prefijo):
+    lineas = leer_gutenberg(carpeta, nombre)
     # Las cabeceras van pegadas al margen (al final hay notas del transcriptor sangradas que empiezan por FABLE)
     es_fabula = re.compile(r"^FABLES? [IVXL]+\.?")
     es_libro = re.compile(r"^\s*BOOK THE [A-Z]+\.?\s*$")
@@ -187,8 +201,8 @@ def ovidio(nombre, numero, prefijo):
 
 # --- Edda poética (un documento por poema, sin la introducción ni las notas de Bellows) ---
 
-def edda_poetica():
-    lineas = leer_gutenberg("edda_poetica")
+def edda_poetica(carpeta):
+    lineas = leer_gutenberg(carpeta, "edda_poetica")
     intros = [i for i, l in enumerate(lineas) if l.strip() == "INTRODUCTORY NOTE"]
     notas = [i for i, l in enumerate(lineas) if l.strip() in ("NOTES", "NOTE")]
     docs = []
@@ -220,15 +234,16 @@ def edda_poetica():
 
 # --- Edda en prosa (un documento por capítulo o relato) ------------------------
 
-def edda_prosa():
-    lineas = leer_gutenberg("edda_prosa")
+def edda_prosa(carpeta):
+    lineas = leer_gutenberg(carpeta, "edda_prosa")
     # El texto empieza en el segundo "THE FOOLING OF GYLFE." (el primero está en el índice)
     ini = [i for i, l in enumerate(lineas) if l.strip() == "THE FOOLING OF GYLFE."][1]
     fin = next(i for i in range(ini, len(lineas)) if lineas[i].strip() == "NOTES.")
     lineas = lineas[ini:fin]
 
-    es_cabecera = lambda l: (l.strip() and l == l.upper() and not l.startswith(" ")
-                             and re.search(r"[A-Z]{3}", l) and len(l) < 70)
+    def es_cabecera(l):
+        return l.strip() and l == l.upper() and not l.startswith(" ") and re.search(r"[A-Z]{3}", l) and len(l) < 70
+
     partes = {"THE FOOLING OF GYLFE.": "Gylfaginning", "BRAGE’S TALK.": "Bragaraedur",
               "EXTRACTS FROM": "Skaldskaparmal"}
     docs, parte, titulo, cuerpo, saltar = [], "Gylfaginning", None, [], False
@@ -291,13 +306,13 @@ def texto_sin_notas(elemento):
     return " ".join(" ".join(partes).split())
 
 
-def apolodoro():
+def apolodoro(carpeta):
     tei = "{http://www.tei-c.org/ns/1.0}div"
     url = "https://catalog.perseus.org/catalog/urn:cts:greekLit:tlg0548.{}"
     docs = []
     for fichero, obra, codigo in [("apolodoro_biblioteca", "Library", "tlg001"),
                                   ("apolodoro_epitome", "Epitome", "tlg002")]:
-        raiz = ET.parse(CARPETA_RAW / f"{fichero}.xml").getroot()
+        raiz = ET.parse(carpeta / f"{fichero}.xml").getroot()
         libro = None
         for div in raiz.iter(tei):
             if div.get("subtype") == "book":
@@ -317,8 +332,8 @@ def apolodoro():
 
 # --- Bulfinch (divulgativa): un documento por capítulo de mitología grecorromana o nórdica ---
 
-def bulfinch():
-    lineas = leer_gutenberg("bulfinch_age_of_fable")
+def bulfinch(carpeta):
+    lineas = leer_gutenberg(carpeta, "bulfinch_age_of_fable")
     cabecera = re.compile(r"(Chapter|CHAPTER) [IVXL]+")
     caps = [i for i, l in enumerate(lineas) if cabecera.fullmatch(l.rstrip()) and not lineas[i - 1].strip()]
     # El índice también tiene "Chapter ..."; el texto empieza en el capítulo I cuyo título es "Introduction"
@@ -350,52 +365,39 @@ def bulfinch():
     return docs
 
 
-# --- Programa principal ---------------------------------------------------------
+# --- Descarga y proceso ---------------------------------------------------------
 
-def main():
-    obras = {
-        "Ilíada": lambda: homero("iliada", "Iliad", 2199, "iliada"),
-        "Odisea": lambda: homero("odisea", "Odyssey", 1727, "odisea"),
-        "Hesíodo e himnos": hesiodo,
-        "Metamorfosis I-VII": lambda: ovidio("ovidio_metamorfosis_1", 21765, "ovidio1"),
-        "Metamorfosis VIII-XV": lambda: ovidio("ovidio_metamorfosis_2", 26073, "ovidio2"),
-        "Edda poética": edda_poetica,
-        "Edda en prosa": edda_prosa,
-        "Apolodoro": apolodoro,
-        "Bulfinch": bulfinch,
-    }
-
-    todos = []
-    for nombre, funcion in obras.items():
-        docs = funcion()
-        todos += docs
-        print(f"{nombre:22s} {len(docs):4d} documentos")
-
-    df = pd.DataFrame(todos)
-    df["palabras"] = df["texto"].str.split().str.len()
-    cortos = df[df["palabras"] < MIN_PALABRAS]
-    df = df[df["palabras"] >= MIN_PALABRAS]
-
-    RUTA_SALIDA.parent.mkdir(parents=True, exist_ok=True)
-    with open(RUTA_SALIDA, "w", encoding="utf-8") as f:
-        for doc in df.drop(columns="palabras").to_dict("records"):
-            f.write(json.dumps(doc, ensure_ascii=False) + "\n")
-
-    # --- Resumen ---
-    print("\n" + "=" * 60)
-    print(f"TOTAL: {len(df)} documentos  ->  {RUTA_SALIDA}")
-    print(f"Descartados por cortos (< {MIN_PALABRAS} palabras): {len(cortos)}"
-          + (f"  {list(cortos['titulo'])}" if len(cortos) else ""))
-    print("=" * 60)
-    print("\nPor autor:")
-    resumen = df.groupby("autor")["palabras"].agg(documentos="count", palabras="sum", mediana="median")
-    print(resumen.astype(int).to_string())
-    print(f"\nTotal de palabras: {df['palabras'].sum():,}")
-    print("\nEjemplos (primer documento de cada autor):")
-    for _, fila in df.groupby("autor").head(1).iterrows():
-        print(f"\n  [{fila['doc_id']}] {fila['titulo']}")
-        print(f"  {fila['texto'][:200]}...")
+def descarga(rutas):
+    """Descarga las obras que falten."""
+    carpeta = rutas.raw / "clasicos"
+    carpeta.mkdir(parents=True, exist_ok=True)
+    pendientes = [(carpeta / f"{nombre}.txt", URL_TEXTO_GUTENBERG.format(numero)) for nombre, numero in GUTENBERG.items()]
+    pendientes += [(carpeta / f"{nombre}.xml", URL_PERSEUS.format(obra=obra)) for nombre, obra in PERSEUS.items()]
+    sesion = requests.Session()
+    sesion.headers["User-Agent"] = "FactCheckingMitologia/1.0 (proyecto UC3M)"
+    for ruta, url in pendientes:
+        if ruta.exists():
+            continue
+        resp = sesion.get(url, timeout=60)
+        resp.raise_for_status()
+        ruta.write_bytes(resp.content)
+        print(f"  {ruta.name}")
+        time.sleep(1)       # pausa de cortesía
+    print(f"Obras clásicas en {carpeta}")
 
 
-if __name__ == "__main__":
-    main()
+def procesa(rutas):
+    """Convierte las obras descargadas en documentos: data/processed/clasicos.jsonl."""
+    carpeta = rutas.raw / "clasicos"
+    docs = (homero(carpeta, "iliada", "Iliad", 2199, "iliada")
+            + homero(carpeta, "odisea", "Odyssey", 1727, "odisea")
+            + hesiodo(carpeta)
+            + ovidio(carpeta, "ovidio_metamorfosis_1", 21765, "ovidio1")
+            + ovidio(carpeta, "ovidio_metamorfosis_2", 26073, "ovidio2")
+            + edda_poetica(carpeta)
+            + edda_prosa(carpeta)
+            + apolodoro(carpeta)
+            + bulfinch(carpeta))
+    docs = [d for d in docs if len(d["texto"].split()) >= MIN_PALABRAS]
+    escribe_jsonl(docs, rutas.processed / "clasicos.jsonl")
+    print(f"Clásicos: {len(docs)} documentos")

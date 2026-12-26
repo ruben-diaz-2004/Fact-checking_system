@@ -15,22 +15,11 @@ consecutivos para no perder contexto en los bordes.
   fragmento ni anulan el solape: solo sirven para saber en qué segundo empieza
   cada fragmento. Así los fragmentos de vídeo tienen el mismo tamaño y solape
   que los del resto de fuentes.
-
-Uso como script (prueba sobre un fichero de documentos .jsonl):
-    python src/troceo.py data/processed/clasicos.jsonl
-
-Uso desde otro código o notebook:
-    from troceo import trocear_documento
 """
 
-import json
 import re
-import sys
-from pathlib import Path
 
-import pandas as pd
-
-OBJETIVO = 280          # palabras por fragmento (el profesor sugiere 200-400)
+OBJETIVO = 280          # palabras por fragmento (lo habitual es entre 200 y 400)
 SOLAPE = 0.15           # 15 % de solapamiento entre fragmentos consecutivos
 MINIMO = 0.5            # no se abre fragmento nuevo en una sección si el actual tiene < 50 % del objetivo
 MAXIMO = 1.4            # el último fragmento se une al anterior si juntos no pasan del 140 % del objetivo
@@ -143,42 +132,3 @@ def trocear_documento(doc_id, texto, marcas_de_tiempo=False):
             "n_palabras": len(texto_trozo.split()),
         })
     return fragmentos
-
-
-def main():
-    """Prueba: trocea un .jsonl de documentos, guarda los fragmentos y muestra un resumen."""
-    if len(sys.argv) < 2:
-        print("Uso: python src/troceo.py ruta/a/documentos.jsonl")
-        sys.exit(1)
-    entrada = Path(sys.argv[1])
-    salida = entrada.with_name(entrada.stem + "_chunks.jsonl")
-
-    docs = pd.read_json(entrada, lines=True)
-    fragmentos = []
-    for doc in docs.itertuples():
-        fragmentos += trocear_documento(doc.doc_id, doc.texto)
-
-    with open(salida, "w", encoding="utf-8") as f:
-        for frag in fragmentos:
-            f.write(json.dumps(frag, ensure_ascii=False) + "\n")
-
-    df = pd.DataFrame(fragmentos)
-    por_doc = df.groupby("doc_id").size()
-    print(f"Documentos: {len(docs)}  ->  fragmentos: {len(df)}  ({salida})")
-    print(f"Fragmentos por documento: mediana {por_doc.median():.0f}, máximo {por_doc.max()}")
-    print("\nPalabras por fragmento:")
-    print(df["n_palabras"].describe(percentiles=[0.05, 0.25, 0.5, 0.75, 0.95]).round(0).to_string())
-    print(f"\nFragmentos con menos de 100 palabras: {(df['n_palabras'] < 100).sum()}"
-          " (suelen ser documentos cortos enteros, p. ej. himnos breves)")
-
-    # Ejemplo: dos fragmentos consecutivos para ver el solapamiento
-    ejemplo = df[df["doc_id"] == por_doc.idxmax()].head(2)
-    print("\nEjemplo de dos fragmentos consecutivos (fíjate en el solape):")
-    for frag in ejemplo.itertuples():
-        print(f"\n[{frag.chunk_id}] ({frag.n_palabras} palabras)")
-        print(f"  INICIO: {frag.texto[:160]}...")
-        print(f"  FINAL:  ...{frag.texto[-160:]}")
-
-
-if __name__ == "__main__":
-    main()

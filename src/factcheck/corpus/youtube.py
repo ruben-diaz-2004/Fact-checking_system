@@ -10,46 +10,34 @@ convierte en documentos del corpus. No descarga ningún vídeo, solo los subtít
 - Se puede interrumpir con Ctrl+C y retomar: los subtítulos ya descargados se saltan.
 
 IMPORTANTE: ejecutar en un ordenador personal (YouTube bloquea las IP de la nube).
-
-Uso (desde la carpeta principal del repositorio, con el entorno activado):
-    python src/descarga_youtube.py
-
-Salida:
-    data/raw/youtube/subs/<video_id>.en.json3   -> subtítulos tal cual
-    data/raw/youtube/subs/<video_id>.meta.json  -> si son manuales o automáticos
-    data/processed/youtube.jsonl                -> documentos (mismo formato que el resto)
 """
 
 import json
 import re
 import time
-from pathlib import Path
 
 import pandas as pd
 from tqdm import tqdm
-from yt_dlp import YoutubeDL
 
-RAIZ = Path(__file__).resolve().parents[1]
-RUTA_SELECCION = RAIZ / "data" / "youtube_seleccion.csv"
-CARPETA_SUBS = RAIZ / "data" / "raw" / "youtube" / "subs"
-RUTA_SALIDA = RAIZ / "data" / "processed" / "youtube.jsonl"
+from factcheck.archivos import escribe_jsonl
 
 SEGUNDOS_POR_BLOQUE = 30
 PAUSA = 2   # segundos entre vídeos, para no saturar a YouTube
 
 
-def descargar_subtitulos(video_id):
+def descargar_subtitulos(carpeta, video_id):
     """
     Descarga los subtítulos en inglés de un vídeo (formato json3, con marcas de tiempo).
     Devuelve "manuales", "automaticos" o None si el vídeo no tiene subtítulos en inglés.
     """
+    from yt_dlp import YoutubeDL
     opciones = {
         "skip_download": True,               # nada de vídeo
         "writesubtitles": True,              # subtítulos hechos por personas...
         "writeautomaticsub": True,           # ...y, si no los hay, los automáticos
         "subtitleslangs": ["en", "en-US", "en-GB"],
         "subtitlesformat": "json3",
-        "outtmpl": str(CARPETA_SUBS / "%(id)s.%(ext)s"),
+        "outtmpl": str(carpeta / "%(id)s.%(ext)s"),
         "quiet": True,
         "no_warnings": True,
         "sleep_interval_subtitles": 1,
@@ -63,9 +51,9 @@ def descargar_subtitulos(video_id):
     return "manuales" if pedidos & manuales else "automaticos"
 
 
-def fichero_subs(video_id):
+def fichero_subs(carpeta, video_id):
     """Ruta del fichero de subtítulos descargado (el idioma puede ser en, en-US o en-GB)."""
-    encontrados = sorted(CARPETA_SUBS.glob(f"{video_id}.en*.json3"))
+    encontrados = sorted(carpeta.glob(f"{video_id}.en*.json3"))
     return encontrados[0] if encontrados else None
 
 
@@ -100,75 +88,38 @@ def a_texto_con_bloques(frases):
     return "\n\n".join(bloques)
 
 
-def main():
-    seleccion = pd.read_csv(RUTA_SELECCION)
-    CARPETA_SUBS.mkdir(parents=True, exist_ok=True)
-
-    # 1. Descarga (se salta lo ya descargado)
-    sin_subs, errores = [], []
-    for v in tqdm(seleccion.itertuples(), total=len(seleccion), desc="Subtítulos"):
-        meta = CARPETA_SUBS / f"{v.video_id}.meta.json"
+def descarga(rutas):
+    """Descarga los subtítulos que falten de los vídeos seleccionados."""
+    carpeta = rutas.raw / "youtube" / "subs"
+    carpeta.mkdir(parents=True, exist_ok=True)
+    seleccion, errores = pd.read_csv(rutas.datos / "youtube_seleccion.csv"), []
+    for v in tqdm(seleccion.itertuples(), total=len(seleccion), desc="YouTube"):
+        meta = carpeta / f"{v.video_id}.meta.json"
         if meta.exists():
             continue
         try:
-            tipo = descargar_subtitulos(v.video_id)
-        except Exception as e:                       # vídeo privado, borrado, bloqueo...
-            errores.append((v.video_id, v.titulo, str(e)[:120]))
-            time.sleep(PAUSA)
-            continue
-        meta.write_text(json.dumps({"subtitulos": tipo}), encoding="utf-8")
-        if tipo is None:
-            sin_subs.append(v.titulo)
+            tipo = descargar_subtitulos(carpeta, v.video_id)
+            meta.write_text(json.dumps({"subtitulos": tipo}), encoding="utf-8")
+        except Exception as e:      # vídeo privado, borrado, bloqueo...: se sigue con los demás
+            errores.append(f"{v.video_id} {v.titulo[:50]}: {str(e)[:100]}")
         time.sleep(PAUSA)
+    print(f"YouTube: {len(errores)} errores (repite el comando para reintentarlos)" if errores else "YouTube: sin errores")
+    for e in errores[:10]:
+        print(f"  {e}")
 
-    # 2. Conversión a documentos
-    docs = []
-    for v in seleccion.itertuples():
-        ruta, meta = fichero_subs(v.video_id), CARPETA_SUBS / f"{v.video_id}.meta.json"
+
+def procesa(rutas):
+    """Subtítulos -> data/processed/youtube.jsonl (un documento por vídeo)."""
+    carpeta, docs = rutas.raw / "youtube" / "subs", []
+    for v in pd.read_csv(rutas.datos / "youtube_seleccion.csv").itertuples():
+        ruta, meta = fichero_subs(carpeta, v.video_id), carpeta / f"{v.video_id}.meta.json"
         if ruta is None or not meta.exists():
             continue
         texto = a_texto_con_bloques(leer_json3(ruta))
         if len(texto.split()) < 50:
             continue
-        docs.append({
-            "doc_id": f"yt_{v.video_id}",
-            "titulo": v.titulo,
-            "obra": v.canal,
-            "autor": v.canal,
-            "tipo_fuente": "divulgativa",
-            "nivel": v.nivel,                       # experta | popular
-            "mitologia": v.mitologia,
-            "url": v.url,
-            "subtitulos": json.loads(meta.read_text())["subtitulos"],
-            "texto": texto,
-        })
-
-    RUTA_SALIDA.parent.mkdir(parents=True, exist_ok=True)
-    with open(RUTA_SALIDA, "w", encoding="utf-8") as f:
-        for d in docs:
-            f.write(json.dumps(d, ensure_ascii=False) + "\n")
-
-    # --- Resumen ---
-    df = pd.DataFrame(docs)
-    print("\n" + "=" * 60)
-    print(f"Vídeos seleccionados: {len(seleccion)}  ->  documentos: {len(df)}  ({RUTA_SALIDA})")
-    print(f"Sin subtítulos en inglés (esta ejecución): {len(sin_subs)}")
-    print(f"Errores (esta ejecución): {len(errores)}"
-          + ("  -> vuelve a ejecutar para reintentarlos" if errores else ""))
-    for e in errores[:10]:
-        print(f"   {e[0]}  {e[1][:50]}  |  {e[2]}")
-    print("=" * 60)
-    if len(df):
-        df["palabras"] = df["texto"].str.split().str.len()
-        print("\nPor tipo de subtítulos:")
-        print(df["subtitulos"].value_counts().to_string())
-        print("\nPor nivel:")
-        print(df.groupby("nivel")["palabras"].agg(videos="count", palabras="sum").to_string())
-        print(f"\nTotal de palabras: {df['palabras'].sum():,}")
-        ejemplo = df.iloc[0]
-        print(f"\nEjemplo [{ejemplo['doc_id']}] {ejemplo['titulo']} ({ejemplo['subtitulos']}):")
-        print(ejemplo["texto"][:400] + "...")
-
-
-if __name__ == "__main__":
-    main()
+        docs.append({"doc_id": f"yt_{v.video_id}", "titulo": v.titulo, "obra": v.canal, "autor": v.canal,
+                     "tipo_fuente": "divulgativa", "nivel": v.nivel, "mitologia": v.mitologia, "url": v.url,
+                     "subtitulos": json.loads(meta.read_text(encoding="utf-8"))["subtitulos"], "texto": texto})
+    escribe_jsonl(docs, rutas.processed / "youtube.jsonl")
+    print(f"YouTube: {len(docs)} documentos")

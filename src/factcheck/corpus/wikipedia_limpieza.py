@@ -1,40 +1,24 @@
 """
-Limpia y filtra los artículos de Wikipedia descargados por descarga_wikipedia.py.
+Limpieza y filtros de los artículos de Wikipedia.
 
-Limpieza:
-  - Se quitan las secciones de relleno (References, Notes, See also, External links,
-    Bibliography...) y las de cultura popular (In popular culture, adaptaciones...),
-    con todas sus subsecciones.
-Filtros (en este orden):
-  0. Artículos fuera de tema según la clasificación revisada (data/wikipedia_excluidos.csv,
-     generado por clasifica_wikipedia.py + rescata_wikipedia.py + revisión manual) y
-     artículos cuyo título es de cultura popular ("X in popular culture", "Thor in comics"...).
-  1. Listas ("List of...") y desambiguaciones que no son de mitología.
-     (Las de mitología, "In Greek mythology, the name X may refer to...", se quedan.)
+Limpieza: se quitan las secciones de relleno (References, Notes, See also...) y las de cultura popular,
+con todas sus subsecciones.
+
+Filtros, en este orden:
+  0. Artículos fuera de tema (data/wikipedia_excluidos.csv, ver wikipedia_filtro.py) y títulos de cultura
+     popular ("X in popular culture", "Thor in comics"...).
+  1. Listas y desambiguaciones que no son de mitología.
   2. Tema: el primer párrafo debe hablar de mitos, dioses, héroes, leyendas, tragedias...
   3. Otras mitologías (acadia, egipcia, celta...) que no mencionan las nuestras.
   4. Longitud: al menos MIN_PALABRAS palabras después de limpiar.
-
-Entrada:  data/raw/wikipedia/articulos.jsonl
-          data/wikipedia_excluidos.csv   (si existe)
-Salida:   data/processed/wikipedia.jsonl            (mismo formato que clasicos.jsonl)
-          data/raw/wikipedia/descartados_procesado.csv (qué se descartó y por qué)
-
-Uso (desde la carpeta principal del repositorio, con el entorno activado):
-    python src/procesa_wikipedia.py
 """
 
-import json
 import re
-from pathlib import Path
+from collections import Counter
 
 import pandas as pd
 
-RAIZ = Path(__file__).resolve().parents[1]
-RUTA_ENTRADA = RAIZ / "data" / "raw" / "wikipedia" / "articulos.jsonl"
-RUTA_SALIDA = RAIZ / "data" / "processed" / "wikipedia.jsonl"
-RUTA_DESCARTADOS = RAIZ / "data" / "raw" / "wikipedia" / "descartados_procesado.csv"
-RUTA_EXCLUIDOS = RAIZ / "data" / "wikipedia_excluidos.csv"
+from factcheck.archivos import escribe_jsonl, lee_jsonl
 
 MIN_PALABRAS = 50     # los personajes menores suelen tener 50-100 palabras y son datos útiles
 
@@ -50,11 +34,10 @@ SECCIONES_CULTURA_POP = ["popular culture", "modern culture", "in fiction", "in 
                          "in media", "video game", "modern depictions", "modern references",
                          "cultural references", "adaptations", "in music", "in television",
                          "in comics", "modern adaptations", "modern use", "modern usage",
-                         # añadidas tras el diagnóstico de secciones (diagnostico.py)
                          "film", "comics", "other media", "modern media", "social media",
                          "animated adaptation", "television"]
 
-# Títulos de cultura popular (encontrados con diagnostico.py)
+# Títulos de cultura popular
 TITULO_CULTURA_POP = re.compile(r"in popular culture|in fiction|in comics|cultural depictions|"
                                 r"\bin culture$|\(webcomic\)", re.IGNORECASE)
 
@@ -126,69 +109,31 @@ def motivo_descarte(titulo, texto_limpio):
     return None
 
 
-def main():
-    df = pd.read_json(RUTA_ENTRADA, lines=True)
-    palabras_antes = df["texto"].fillna("").str.split().str.len().sum()
-
-    excluidos = set()
-    if RUTA_EXCLUIDOS.exists():
-        excluidos = set(pd.read_csv(RUTA_EXCLUIDOS)["doc_id"])
-    print(f"Artículos excluidos por la clasificación: {len(excluidos)}")
-
+def limpia_articulos(articulos, excluidos=frozenset()):
+    """Aplica la limpieza y los filtros. Devuelve (documentos, descartados)."""
     documentos, descartados = [], []
-    for art in df.itertuples():
-        limpio = quitar_secciones(art.texto or "")
-        if f"wiki_{art.pageid}" in excluidos:
-            motivo = "fuera de tema (clasificación)"
-        else:
-            motivo = motivo_descarte(art.titulo, limpio)
+    for art in articulos:
+        doc_id = f"wiki_{art['pageid']}"
+        limpio = quitar_secciones(art.get("texto") or "")
+        motivo = ("fuera de tema (clasificación)" if doc_id in excluidos
+                  else motivo_descarte(art["titulo"], limpio))
         if motivo:
-            descartados.append({"titulo": art.titulo, "motivo": motivo,
-                                "palabras": len(limpio.split()),
+            descartados.append({"titulo": art["titulo"], "motivo": motivo, "palabras": len(limpio.split()),
                                 "inicio": primer_parrafo(limpio, 25)})
             continue
-        documentos.append({
-            "doc_id": f"wiki_{art.pageid}",
-            "titulo": art.titulo,
-            "obra": "Wikipedia",
-            "autor": "Wikipedia",
-            "tipo_fuente": "enciclopedica",
-            "mitologia": art.mitologias,
-            "url": art.url,
-            "revid": art.revid,
-            "texto": limpio,
-        })
-
-    RUTA_SALIDA.parent.mkdir(parents=True, exist_ok=True)
-    with open(RUTA_SALIDA, "w", encoding="utf-8") as f:
-        for doc in documentos:
-            f.write(json.dumps(doc, ensure_ascii=False) + "\n")
-    desc = pd.DataFrame(descartados)
-    desc.to_csv(RUTA_DESCARTADOS, index=False)
-
-    # --- Resumen ---
-    palabras = pd.Series([len(d["texto"].split()) for d in documentos])
-    print("=" * 60)
-    print(f"Artículos de entrada: {len(df)}")
-    print(f"Se quedan: {len(documentos)}  ->  {RUTA_SALIDA}")
-    print(f"Descartados: {len(desc)}  ->  {RUTA_DESCARTADOS}")
-    if len(desc):
-        print(desc["motivo"].value_counts().to_string())
-    print(f"\nPalabras: {palabras_antes:,} antes  ->  {palabras.sum():,} después "
-          f"(mediana por artículo: {palabras.median():.0f})")
-    print("=" * 60)
-
-    for motivo in ["tema", "otra mitología", "corto", "desambiguación o lista", "cultura popular (título)"]:
-        muestra = desc[desc["motivo"] == motivo] if len(desc) else desc
-        if len(muestra):
-            print(f"\nMuestra de descartados por '{motivo}':")
-            for fila in muestra.sample(min(12, len(muestra)), random_state=0).itertuples():
-                print(f"  - {fila.titulo}  ({fila.palabras} pal.): {fila.inicio[:90]}")
-
-    print("\nMuestra de artículos que SE QUEDAN:")
-    for doc in pd.DataFrame(documentos).sample(min(10, len(documentos)), random_state=1).itertuples():
-        print(f"  - {doc.titulo}: {primer_parrafo(doc.texto, 18)}")
+        documentos.append({"doc_id": doc_id, "titulo": art["titulo"], "obra": "Wikipedia", "autor": "Wikipedia",
+                           "tipo_fuente": "enciclopedica", "mitologia": art["mitologias"], "url": art["url"],
+                           "revid": art["revid"], "texto": limpio})
+    return documentos, descartados
 
 
-if __name__ == "__main__":
-    main()
+def procesa(rutas):
+    """Artículos descargados -> data/processed/wikipedia.jsonl."""
+    articulos = lee_jsonl(rutas.raw / "wikipedia" / "articulos.jsonl", "factcheck corpus descarga wikipedia")
+    excluidos = set(pd.read_csv(rutas.datos / "wikipedia_excluidos.csv")["doc_id"])
+    documentos, descartados = limpia_articulos(articulos, excluidos)
+    escribe_jsonl(documentos, rutas.processed / "wikipedia.jsonl")
+    pd.DataFrame(descartados).to_csv(rutas.raw / "wikipedia" / "descartados_procesado.csv", index=False)
+    print(f"Wikipedia: {len(articulos)} artículos -> {len(documentos)} documentos")
+    for motivo, n in Counter(d["motivo"] for d in descartados).most_common():
+        print(f"  descartados por {motivo}: {n}")
