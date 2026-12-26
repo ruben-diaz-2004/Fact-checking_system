@@ -16,6 +16,7 @@ dependencies = [
     "sentence-transformers", "chromadb>=1.0",
     "fastapi", "uvicorn",
     "yt-dlp",
+    "openpyxl",
 ]
 
 [project.optional-dependencies]

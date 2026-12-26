@@ -13,6 +13,7 @@ import argparse
 import json
 import sys
 from dataclasses import replace
+from pathlib import Path
 
 from factcheck import __version__
 from factcheck.archivos import FaltanDatos, escribe_jsonl, lee_jsonl
@@ -207,6 +208,67 @@ def conjuntos_propone(config, args):
     print(f"{len(propuestas)} {args.tipo} en {salida}: hay que revisarlas a mano")
 
 
+def conjuntos_test_candidatas(config, args):
+    from factcheck.evaluacion import generacion, propuestas_test, wikidata
+    from factcheck.recuperacion import Coleccion, crea_buscador
+    salida, relaciones = config.rutas.processed / "test_candidatas.jsonl", config.rutas.processed / "wikidata.json"
+    if salida.exists():
+        raise ValueError(f"Ya existe {salida}. Si las hojas están repartidas, no hay que volver a generarlas.")
+    if not relaciones.exists():
+        wikidata.descarga(config.rutas)
+    entidades = json.loads(relaciones.read_text(encoding="utf-8"))
+    coleccion = Coleccion.carga(config.rutas)
+    buscadores = crea_buscador(config, coleccion).buscadores        # BM25 y e5 por separado
+    generador = propuestas_test.Generador(
+        coleccion, buscadores, _cliente(config), propuestas_test.parecido_e5(buscadores[1].modelo),
+        generacion.carga_afirmaciones(config.rutas), lee_jsonl(config.rutas.datos / "queries.jsonl"),
+        wikidata.nombres_en_espanol(entidades), args.semilla)
+    casos = wikidata.contradicciones(entidades, wikidata.Frases(coleccion.fragmentos))
+    print(f"{len(casos)} contradicciones entre documentos")
+    escribe_jsonl(generador.genera(casos, args.por_grupo), salida)
+    print(f"Candidatas en {salida}. Descartadas por las reglas:")
+    for motivo, n in generador.descartes.most_common():
+        print(f"  {motivo}: {n}")
+
+
+def conjuntos_test_hojas(config, args):
+    from factcheck.evaluacion import revision_test
+    from factcheck.recuperacion import Coleccion
+    candidatas = lee_jsonl(config.rutas.processed / "test_candidatas.jsonl", "factcheck conjuntos test-candidatas")
+    revision_test.hojas(candidatas, Coleccion.carga(config.rutas), args.personas, Path(args.carpeta))
+
+
+def conjuntos_test_construye(config, args):
+    from factcheck.evaluacion import generacion, revision_test
+    from factcheck.recuperacion import Coleccion
+    salida = config.rutas.datos / "afirmaciones_test.jsonl"
+    if salida.exists() and not args.rehacer:
+        raise ValueError(f"{salida} ya está cerrado. Para cambiarlo a propósito, usa --rehacer.")
+    candidatas = lee_jsonl(config.rutas.processed / "test_candidatas.jsonl", "factcheck conjuntos test-candidatas")
+    filas = revision_test.lee_hojas(Path(args.carpeta))
+    aprobadas, errores = revision_test.valida(filas, candidatas, Coleccion.carga(config.rutas),
+                                              generacion.carga_afirmaciones(config.rutas))
+    decisiones = [f["decision"].lower() or "sin decidir" for f in filas]
+    print(f"{len(filas)} filas: " + ", ".join(f"{decisiones.count(d)} {d}" for d in sorted(set(decisiones))))
+    for (etiqueta, idioma), n in sorted(revision_test.recuento(aprobadas).items()):
+        print(f"  {etiqueta:16s} {idioma}: {n}")
+    if errores:
+        print(f"\n{len(errores)} errores que hay que arreglar en las hojas:")
+        for e in errores:
+            print(f"  {e}")
+        return 1
+    elegidas, faltan = revision_test.elige(aprobadas, args.por_grupo)
+    if faltan:
+        print("\nFaltan afirmaciones para el reparto pedido:")
+        for (etiqueta, idioma), n in faltan.items():
+            print(f"  {etiqueta} en {idioma}: {n}")
+        print("Recupera alguna descartada o usa un --por-grupo menor.")
+        return 1
+    escribe_jsonl(elegidas, salida)
+    print(f"\nTest final: {len(elegidas)} afirmaciones en {salida}")
+    return 0
+
+
 # --- Órdenes -----------------------------------------------------------------------
 
 def _cliente(config):
@@ -283,6 +345,16 @@ def crea_parser():
     p = orden(conjuntos, "propone", conjuntos_propone, "propone candidatas con un LLM, para revisarlas a mano")
     p.add_argument("tipo", choices=["queries", "afirmaciones"])
     p.add_argument("--semilla", type=int, default=0)
+    p = orden(conjuntos, "test-candidatas", conjuntos_test_candidatas, "genera las candidatas del test con gemma3:4b")
+    p.add_argument("--por-grupo", type=int, default=15, help="de cada etiqueta e idioma (por defecto, 15: 120 en total)")
+    p.add_argument("--semilla", type=int, default=0)
+    p = orden(conjuntos, "test-hojas", conjuntos_test_hojas, "reparte las candidatas en una hoja de revisión por persona")
+    p.add_argument("carpeta")
+    p.add_argument("--personas", nargs="+", required=True)
+    p = orden(conjuntos, "test-construye", conjuntos_test_construye, "valida las hojas revisadas y crea el test final")
+    p.add_argument("carpeta")
+    p.add_argument("--por-grupo", type=int, default=9, help="de cada etiqueta e idioma (por defecto, 9: 72 en total)")
+    p.add_argument("--rehacer", action="store_true", help="sustituye un test ya cerrado")
     return parser
 
 
