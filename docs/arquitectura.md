@@ -62,7 +62,7 @@ de ninguno de ellos.
 | `troceo.py`, `construye_corpus.py`, `preprocesado.py` | `corpus/troceo.py`, `corpus/construir.py`, `corpus/preprocesado.py` |
 | `indexa_vectores.py` | `recuperacion/densa.py` |
 | BM25, TF-IDF y RRF (celdas de los notebooks) | `recuperacion/lexica.py`, `recuperacion/hibrida.py` |
-| Verificador y prompts (celdas de `hito2.ipynb`) | `verificacion/` |
+| Verificador y prompts (celdas de `hito2.ipynb`) | `verificacion/verificador.py`, `prompts.py`, `idioma.py`, `presentacion.py` |
 | Métricas y juez (celdas de los notebooks) | `evaluacion/metricas.py`, `recuperacion.py`, `generacion.py`, `juez.py` |
 | `genera_queries.py`, `genera_afirmaciones.py` | `evaluacion/candidatas.py` |
 | `crea_queries.py`, `crea_afirmaciones.py` | `evaluacion/conjuntos.py` |
@@ -70,7 +70,7 @@ de ninguno de ellos.
 | `diagnostico.py`, `exporta_revision.py`, `exporta_validacion_wikipedia.py`, `revisa_clasificacion.py`, `actualiza_source_chunk.py` | No se migran: eran ayudas de un solo uso para revisiones ya hechas. Sus resultados están en `data/` y su código, en la rama `desarrollo` |
 
 Los datos, las etiquetas manuales, `MILESTONE_1.md`, `MILESTONE_2.md` y los notebooks entregados se
-conservan. `hito1.ipynb` y `hito2.ipynb` importan los scripts antiguos: son un registro ya ejecutado y,
+conservan (en los MILESTONE solo se ha añadido una nota y, en el 2, corregido un ejemplo sobre Ra). `hito1.ipynb` y `hito2.ipynb` importan los scripts antiguos: son un registro ya ejecutado y,
 para volver a lanzarlos, hay que usar la rama `desarrollo`.
 
 ## Dónde encajará lo siguiente
