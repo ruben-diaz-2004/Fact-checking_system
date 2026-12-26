@@ -95,13 +95,26 @@ Veredictos, con 250 afirmaciones revisadas a mano (entre corchetes, intervalo de
 
 `factcheck evalua reproduce` recalcula estas cifras y las compara con las publicadas en los Hitos 1 y 2: la tabla completa está en [`docs/resultados.md`](docs/resultados.md). Con `--sin-corpus` comprueba solo los veredictos, sin necesidad del corpus ni del LLM.
 
+Comparación con el mismo LLM y las mismas 250 afirmaciones, repetida el 26 de diciembre de 2026:
+
+| Sistema | Acierto | F1 macro | Inglés | Español |
+|---|---|---|---|---|
+| LLM sin RAG | 0,412 | 0,348 | 0,440 | 0,300 |
+| BM25 + LLM | 0,744 | 0,730 | 0,850 | 0,320 |
+| **Híbrida + LLM (el sistema)** | 0,800 | 0,790 | 0,845 | 0,620 |
+| Híbrida + LLM guiado con preguntas | 0,832 | 0,811 | 0,840 | 0,800 |
+
+El sistema es el mismo que dio 0,824: el servidor del LLM no siempre responde igual, y entre dos pasadas cambian de 7 a 13 veredictos. Por eso la mejora con preguntas no es concluyente y se queda como opción. El análisis está en [`docs/comparacion.md`](docs/comparacion.md).
+
+**Estas 250 afirmaciones son de ajuste, no de test final.** El test, aparte, está en revisión: [`docs/conjunto_test.md`](docs/conjunto_test.md).
+
 ### Limitaciones
 
 - **Español:** la búsqueda encuentra menos (el corpus está en inglés) y el acierto baja de 0,855 a 0,700.
 - **Pruebas:** solo el 71 % de las frases de prueba son copia literal del fragmento. La regla exige que haya frase, no que sea literal.
 - **Datos secundarios:** el sistema da por verdaderas algunas afirmaciones con un detalle cambiado.
 - **Versiones distintas de un mito:** aún no hay un veredicto *depende de la fuente*.
-- **Evaluación optimista:** las afirmaciones parafrasean fragmentos del corpus, las propuso uno de los modelos evaluados y no hay un conjunto aparte para ajustar.
+- **Evaluación optimista:** las afirmaciones parafrasean fragmentos del corpus, las propuso uno de los modelos evaluados y se han usado para ajustar el sistema.
 
 ## Evaluar
 
@@ -110,7 +123,11 @@ factcheck evalua reproduce                      # comparar con lo publicado (sin
 factcheck evalua recuperacion --equivalentes    # el buscador de la configuración
 factcheck evalua generacion --nombre prueba     # las 250 afirmaciones por el sistema (usa el LLM)
 factcheck evalua juez --nombre prueba           # juez de las explicaciones (usa el LLM)
+factcheck evalua compara final bm25 sin_rag     # sistemas ya evaluados, con el primero de referencia
+factcheck conjuntos test-construye CARPETA      # valida las hojas revisadas y crea el test final
 ```
+
+En `configs/` están las variantes comparadas: `sin_rag`, `bm25`, `preguntas` y `preguntas_guia`. Cada archivo solo dice en qué cambia respecto a `final.yaml`.
 
 Las respuestas del LLM se guardan en una caché en disco, así que una evaluación interrumpida sigue donde se quedó.
 
@@ -160,9 +177,11 @@ referencia/   notebooks de clase
 
 - [`docs/arquitectura.md`](docs/arquitectura.md): módulos, decisiones y de dónde viene cada pieza.
 - [`docs/corpus.md`](docs/corpus.md): fuentes, limpieza, formato de los datos, queries y licencias.
+- [`docs/comparacion.md`](docs/comparacion.md): LLM sin RAG, BM25, híbrida y preguntas.
+- [`docs/conjunto_test.md`](docs/conjunto_test.md) y [`docs/viabilidad_test.md`](docs/viabilidad_test.md): cómo se hace el test, y qué dan FEVER y Wikidata.
 - [`MILESTONE_1.md`](MILESTONE_1.md), [`MILESTONE_2.md`](MILESTONE_2.md), `notebooks/hito1.ipynb` y `notebooks/hito2.ipynb`: lo entregado en los hitos. Se conservan como historial; los notebooks usan los scripts antiguos, que están en la rama `desarrollo`.
 
 ## Uso de IA generativa
 
-- **En el sistema:** `qwen3:8b` es el LLM del verificador. `llama3.1:8b` se evaluó como alternativa, clasificó los artículos de Wikipedia, propuso las queries, las afirmaciones y sus traducciones, y hace de juez. Las propuestas se revisaron todas a mano; la clasificación de Wikipedia se validó con 100 artículos y se corrigió con 255 etiquetas manuales.
+- **En el sistema:** `qwen3:8b` es el LLM del verificador. `llama3.1:8b` se evaluó como alternativa, clasificó los artículos de Wikipedia, propuso las queries, las afirmaciones y sus traducciones, y hace de juez. `gemma3:4b` ha propuesto las candidatas del test, pendientes de revisar. Las demás propuestas se revisaron todas a mano; la clasificación de Wikipedia se validó con 100 artículos y se corrigió con 255 etiquetas manuales.
 - **Como asistente:** Claude (Anthropic) ayudó a diseñar el sistema, a escribir y reorganizar el código, los tests y la documentación, a proponer decisiones en las revisiones y a analizar los resultados.

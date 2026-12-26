@@ -215,3 +215,6 @@ Por todo ello, el texto descargado (y la base vectorial y las respuestas del ver
 
 - *Embeddings*: `intfloat/multilingual-e5-base` y `BAAI/bge-small-en-v1.5`, ambos con licencia MIT, desde Hugging Face.
 - LLM: `qwen3:8b` (Apache 2.0) y `llama3.1:8b` (Llama 3.1 Community License), servidos por la UC3M.
+- Solo para proponer las candidatas del test: `gemma3:4b` (Gemma Terms of Use), del mismo servidor.
+
+**Wikidata** (CC0) solo se usa para construir el test ([`conjunto_test.md`](conjunto_test.md)): el sistema no la consulta al responder.

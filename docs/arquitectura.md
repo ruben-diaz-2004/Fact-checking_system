@@ -49,6 +49,11 @@ de ninguno de ellos.
 - **La caché del LLM depende del contenido** (modelo, prompt y opciones). La anterior solo miraba el
   modelo y la afirmación, y había que borrarla a mano al cambiar el prompt.
 
+- **Las variantes son archivos.** Cada YAML de `configs/` parte de `final.yaml` (`parte_de`) y solo dice
+  qué cambia: `sin_rag`, `bm25`, `preguntas` y `preguntas_guia`. Así todas comparten el mismo código.
+- **El test se cierra antes de evaluar.** `evaluacion/propuestas_test.py` propone, `revision_test.py`
+  crea y lee las hojas, y ninguno de los dos llama al verificador.
+
 ## Plan de migración
 
 | Antes | Ahora |
@@ -75,13 +80,13 @@ para volver a lanzarlos, hay que usar la rama `desarrollo`.
 
 ## Dónde encajará lo siguiente
 
-No está implementado; esta tabla solo indica el punto de entrada.
+No está implementado; esta tabla solo indica el punto de entrada. Ya están hechos la comparación con el
+LLM sin RAG y con BM25, las preguntas de búsqueda ([`comparacion.md`](comparacion.md)) y la preparación
+del conjunto de test ([`conjunto_test.md`](conjunto_test.md)).
 
 | Mejora | Dónde |
 |---|---|
-| Conjunto de test escrito a mano | Otro `.jsonl` con el formato de `data/afirmaciones.jsonl` |
-| BM25 + LLM, más fragmentos | Otro archivo en `configs/` (`metodo`, `fragmentos`) |
-| LLM sin RAG | Otro verificador que devuelva la misma `Respuesta` |
+| Más fragmentos | Otro archivo en `configs/` (`fragmentos`) |
 | Traducir la consulta, *reranker* | Un buscador que envuelve a otro, con el mismo `busca` |
 | Comprobar las citas por código | Un paso en `verificacion`, después de leer la respuesta |
 | Postura por fragmento y «depende de la fuente» | Un clasificador en `verificacion` que recibe afirmación y fragmento |
