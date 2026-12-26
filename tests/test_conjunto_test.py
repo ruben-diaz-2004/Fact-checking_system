@@ -8,10 +8,11 @@ from factcheck.evaluacion import propuestas_test, revision_test, wikidata
 from factcheck.evaluacion.propuestas_test import Generador, motivo_de_descarte
 
 NOMBRES = {"Thor": "Thor", "Zeus": "Zeus", "Loki": "Loki", "Odin": "Odín"}
+GENEROS = {"Thor": "m", "Zeus": "m", "Loki": "m", "Odin": "m", "Frigg": "f"}
 
 
 def generador(coleccion, *respuestas, filas=(0,)):
-    return Generador(coleccion, [BuscadorFalso(list(filas))], LLMFalso(*respuestas), lambda t, ts: 0.0, [], [], NOMBRES)
+    return Generador(coleccion, [BuscadorFalso(list(filas))], LLMFalso(*respuestas), lambda t, ts: 0.0, [], [], NOMBRES, GENEROS)
 
 
 def entidad(nombre, **relaciones):
@@ -53,7 +54,26 @@ def test_falsa_cambia_el_dato_por_codigo(coleccion):
     f = fragmento("z_c01", "The giants fear the hammer of the thunder god. Thor is the son of Odin and Jord.")
     c = generador(coleccion, d).hecho(f, "falso")
     assert c["afirmacion_en"] == "Thor has Loki as his father" and c["dato"] == "Thor has Odin as his father"
-    assert generador(coleccion, {**d, "wrong_detail": "the sea"}).hecho(f, "falso") is None      # no es otro nombre
+    for malo in ("the sea", "Frigg"):       # ni es un personaje ni es del mismo género, y el fragmento no da otro
+        assert generador(coleccion, {**d, "wrong_detail": malo}).hecho(f, "falso") is None
+    f["texto"] += " Zeus is another god."
+    assert generador(coleccion, {**d, "wrong_detail": "Frigg"}).hecho(f, "falso")["afirmacion_en"] == "Thor has Zeus as his father"
+
+
+def test_genero_de_los_personajes():
+    entidades = {"Q1": entidad("Balder", P22=["Q2"], P25=["Q3"]), "Q2": entidad("Odin (god)"), "Q3": entidad("Frigg"),
+                 "Q4": entidad("Troy")}
+    assert wikidata.generos(entidades) == {"Odin": "m", "Frigg": "f"}
+
+
+def test_rehacer_solo_una_etiqueta(coleccion):
+    otras = [e for e in propuestas_test.ETIQUETAS_TEST if e != "falso"]
+    previas = [{"id": "x", "etiqueta": e, "idioma": "en", "afirmacion": "a", "afirmacion_en": "a", "frases": [],
+                "chunks": ["thor_c01"]} for e in otras]
+    for f in coleccion.fragmentos:
+        f["n_palabras"] = 5         # demasiado cortos: no sale ninguna falsa nueva
+    todas = generador(coleccion).genera([], 1, previas)
+    assert [c["etiqueta"] for c in todas] == otras and [c["id"] for c in todas] == ["t001", "t002", "t003"]
 
 
 def test_sin_informacion_solo_si_el_corpus_no_la_resuelve(coleccion):

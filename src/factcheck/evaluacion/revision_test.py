@@ -58,6 +58,12 @@ INSTRUCCIONES = [
 
 
 def pista(candidata):
+    """Por qué se propuso y, si está traducida, el original en inglés, para comprobar nombres y sentido."""
+    original = f"\nOriginal en inglés: {candidata['afirmacion_en']}" if candidata["idioma"] == "es" else ""
+    return motivo(candidata) + original
+
+
+def motivo(candidata):
     c = candidata
     if c["etiqueta"] == "sin_informacion":
         return "No se ha encontrado en el corpus. Los fragmentos son lo más parecido."

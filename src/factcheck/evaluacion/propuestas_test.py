@@ -5,7 +5,8 @@ Las escribe gemma3:4b, que no es ninguno de los modelos evaluados. Pedirle de un
 muchas que eran ciertas o absurdas, así que la tarea va por pasos y lo que se puede se hace por código:
 
     verdadero        el LLM elige una frase del fragmento y la cuenta con sus palabras
-    falso            lo mismo, y además propone un dato que se confunda con el real; el cambio lo hace el código
+    falso            lo mismo, y el código cambia un personaje por otro del mismo género: el que propone el LLM o, si
+                     no vale, otro del mismo fragmento. Sin esa regla salían cosas como "su hija Jasón"
     depende          dos documentos dan valores distintos (ver wikidata.py); se afirma una de las versiones con una
                      plantilla, porque el LLM añadía adornos que no están en las fuentes
     sin_informacion  el LLM propone un detalle de un personaje que el fragmento no cuenta y se busca en todo el
@@ -140,12 +141,13 @@ class Generador:
     `buscadores` son los que se usan para comprobar que algo no está en el corpus.
     """
 
-    def __init__(self, coleccion, buscadores, llm, parecido, ajuste, queries, nombres, semilla=0):
+    def __init__(self, coleccion, buscadores, llm, parecido, ajuste, queries, nombres, generos, semilla=0):
         self.coleccion = coleccion
         self.buscadores = buscadores
         self.llm = llm
         self.parecido = parecido
         self.nombres = nombres          # nombre inglés -> español
+        self.generos = generos          # personaje -> "m" o "f"
         self.azar = random.Random(semilla)
         self.textos = [a["afirmacion"] for a in ajuste] + [q["query"] for q in queries]
         self.textos.append("Daedalus built the labyrinth where the Minotaur was kept")      # el ejemplo del prompt
@@ -192,17 +194,28 @@ class Generador:
         apoyo = max(lista, key=lambda f: self.parecido(dicho, [f]))     # la frase más parecida del fragmento
         afirmacion = dicho
         if etiqueta == "falso":
-            # Se cambia un nombre por otro nombre (o un dato común por otro) que no estuviera ya en la afirmación
-            if (not detalle or not otro or dicho.count(detalle) != 1 or raices(otro) & raices(dicho)
-                    or detalle[0].isupper() != otro[0].isupper()):
-                self.descartes["el dato cambiado no se puede sustituir"] += 1
+            cambio = self.otro_personaje(dicho, detalle, otro, fragmento["texto"])
+            if cambio is None:
+                self.descartes["no hay un personaje que cambiar por otro"] += 1
                 return None
-            afirmacion = dicho.replace(detalle, otro)
-            afirmacion = afirmacion[0].upper() + afirmacion[1:]
+            afirmacion = re.sub(rf"\b{re.escape(cambio[0])}\b", cambio[1], dicho)
         if not self.acepta(afirmacion, apoyo):
             return None
         return {"afirmacion_en": afirmacion, "dato": dicho if etiqueta == "falso" else "",
                 "frases": [apoyo], "chunks": [fragmento["chunk_id"]]}
+
+    def otro_personaje(self, dicho, detalle, otro, texto):
+        """(personaje de la afirmación, otro del mismo género que no salga en ella), o None."""
+        def en_orden(primero, donde):
+            """Los personajes nombrados, del más al menos repetido, empezando por el que propone el LLM."""
+            nombrados = Counter(n for n in re.findall(r"\b[A-Z]\w+", donde) if n in self.generos)
+            return [n for n in dict.fromkeys([primero, *(n for n, _ in nombrados.most_common())]) if n in self.generos]
+        for viejo in en_orden(detalle, dicho):
+            for nuevo in en_orden(otro, texto):
+                if (self.generos[viejo] == self.generos[nuevo] and not raices(nuevo) & raices(dicho)
+                        and len(re.findall(rf"\b{re.escape(viejo)}\b", dicho)) == 1):
+                    return viejo, nuevo
+        return None
 
     def no_cubierto(self, fragmento):
         """Un detalle que no está en el corpus, después de buscarlo con todos los buscadores."""
@@ -265,8 +278,14 @@ class Generador:
         self.descartes["la traducción cambia los nombres"] += 1
         return None
 
-    def genera(self, casos, por_grupo=15):
-        """por_grupo candidatas de cada etiqueta e idioma. casos: las contradicciones de wikidata.py."""
+    def genera(self, casos, por_grupo=15, previas=()):
+        """
+        por_grupo candidatas de cada etiqueta e idioma. casos: las contradicciones de wikidata.py. Las etiquetas que
+        ya están en previas no se vuelven a generar, y lo nuevo no repite sus documentos ni sus afirmaciones.
+        """
+        for c in previas:
+            self.textos.append(c["afirmacion_en"])
+            self.docs |= {self.coleccion.documento(self.coleccion.fila_de_chunk[k]) for k in c["chunks"]}
         casos = list(casos)
         self.azar.shuffle(casos)
         casos.sort(key=lambda c: (c["relacion"] != "muerto por", not c["fuentes_distintas"]))
@@ -276,7 +295,10 @@ class Generador:
                 "depende": self.depende, "sin_informacion": self.no_cubierto}
         candidatas = []
         for etiqueta in ETIQUETAS_TEST:
-            elegidas = []
+            elegidas = [c for c in previas if c["etiqueta"] == etiqueta]
+            if elegidas:
+                candidatas += elegidas
+                continue
             for origen in intentos[etiqueta]:
                 candidata = crea[etiqueta](origen)
                 idioma = IDIOMAS[len(elegidas) % 2]

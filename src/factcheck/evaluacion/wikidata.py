@@ -78,6 +78,17 @@ def valores(entidad, propiedad):
     return list(dict.fromkeys(datos))
 
 
+def generos(entidades):
+    """
+    Nombre -> "m" si figura como padre de alguien y "f" si figura como madre. Los lugares y las obras no salen, así que
+    también dice qué nombres son de personajes. Los que salen en los dos sitios (homónimos) se quitan.
+    """
+    def quienes(propiedad):
+        return {nombre(entidades[v]) for e in entidades.values() for v in valores(e, propiedad) if v in entidades}
+    padres, madres = quienes("P22"), quienes("P25")
+    return {**{n: "m" for n in padres - madres}, **{n: "f" for n in madres - padres}}
+
+
 class Frases:
     """Frases de los fragmentos, con un índice por palabra para encontrar deprisa las que nombran a alguien."""
 

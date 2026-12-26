@@ -212,8 +212,11 @@ def conjuntos_test_candidatas(config, args):
     from factcheck.evaluacion import generacion, propuestas_test, wikidata
     from factcheck.recuperacion import Coleccion, crea_buscador
     salida, relaciones = config.rutas.processed / "test_candidatas.jsonl", config.rutas.processed / "wikidata.json"
+    previas = []
     if salida.exists():
-        raise ValueError(f"Ya existe {salida}. Si las hojas están repartidas, no hay que volver a generarlas.")
+        if not args.solo:
+            raise ValueError(f"Ya existe {salida}. Si las hojas están repartidas, no hay que volver a generarlas.")
+        previas = [c for c in lee_jsonl(salida) if c["etiqueta"] != args.solo]
     if not relaciones.exists():
         wikidata.descarga(config.rutas)
     entidades = json.loads(relaciones.read_text(encoding="utf-8"))
@@ -222,10 +225,10 @@ def conjuntos_test_candidatas(config, args):
     generador = propuestas_test.Generador(
         coleccion, buscadores, _cliente(config), propuestas_test.parecido_e5(buscadores[1].modelo),
         generacion.carga_afirmaciones(config.rutas), lee_jsonl(config.rutas.datos / "queries.jsonl"),
-        wikidata.nombres_en_espanol(entidades), args.semilla)
+        wikidata.nombres_en_espanol(entidades), wikidata.generos(entidades), args.semilla)
     casos = wikidata.contradicciones(entidades, wikidata.Frases(coleccion.fragmentos))
     print(f"{len(casos)} contradicciones entre documentos")
-    escribe_jsonl(generador.genera(casos, args.por_grupo), salida)
+    escribe_jsonl(generador.genera(casos, args.por_grupo, previas), salida)
     print(f"Candidatas en {salida}. Descartadas por las reglas:")
     for motivo, n in generador.descartes.most_common():
         print(f"  {motivo}: {n}")
@@ -348,6 +351,8 @@ def crea_parser():
     p = orden(conjuntos, "test-candidatas", conjuntos_test_candidatas, "genera las candidatas del test con gemma3:4b")
     p.add_argument("--por-grupo", type=int, default=15, help="de cada etiqueta e idioma (por defecto, 15: 120 en total)")
     p.add_argument("--semilla", type=int, default=0)
+    p.add_argument("--solo", choices=["verdadero", "falso", "depende", "sin_informacion"],
+                   help="rehace solo esta etiqueta; únicamente antes de repartir las hojas")
     p = orden(conjuntos, "test-hojas", conjuntos_test_hojas, "reparte las candidatas en una hoja de revisión por persona")
     p.add_argument("carpeta")
     p.add_argument("--personas", nargs="+", required=True)
