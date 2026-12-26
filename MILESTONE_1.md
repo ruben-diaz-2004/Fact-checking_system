@@ -1,5 +1,7 @@
 # Hito 1: colección, fragmentación y baseline de recuperación
 
+> **Nota posterior a la entrega.** El código enlazado aquí (`src/*.py`) está en la rama `desarrollo`; ahora forma parte del paquete `factcheck` (ver [`docs/arquitectura.md`](docs/arquitectura.md)).
+
 Fact-checking de mitología griega, romana y nórdica. Detalle en el [README](README.md) y en [`notebooks/hito1.ipynb`](notebooks/hito1.ipynb) (ejecutado entero).
 
 **1. Colección.** Corpus en inglés de **5.035 documentos** (≈ 4,26 M palabras, 19.792 fragmentos): Wikipedia (4.231, enciclopédica), textos clásicos de Gutenberg y Perseus (365, primaria), World History Encyclopedia (206, divulgativa) y transcripciones de 233 vídeos de YouTube revisados a mano (divulgativa). Wikipedia se obtuvo del árbol de categorías (6.839 artículos) y se limpió con un clasificador LLM, una regla de rescate y etiquetas manuales (96 % de acierto en 100 artículos de validación; 692 excluidos, en [`data/wikipedia_excluidos.csv`](data/wikipedia_excluidos.csv)).

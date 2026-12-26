@@ -1,5 +1,7 @@
 # Hito 2: sistema RAG con búsqueda híbrida y LLM de pesos abiertos
 
+> **Notas posteriores a la entrega.** El código enlazado aquí (`src/*.py`) está en la rama `desarrollo`; ahora forma parte del paquete `factcheck` (ver [`docs/arquitectura.md`](docs/arquitectura.md)). Corrección en la tabla de ejemplos: decía que Ra no aparece en el corpus, y sí aparece, aunque sin nada sobre la creación del mundo.
+
 Fact-checking de mitología griega, romana y nórdica. Detalle en el [README](README.md) (secciones 2 y 11 a 13) y en [`notebooks/hito2.ipynb`](notebooks/hito2.ipynb) (ejecutado entero).
 
 **1. Recuperación densa.** Usamos los mismos 19.792 fragmentos del Hito 1, con el título delante. Cada fragmento se representa con `intfloat/multilingual-e5-base`, de 768 dimensiones. Es multilingüe porque las afirmaciones pueden llegar en español. Lo comparamos con `BAAI/bge-small-en-v1.5`, que solo trabaja en inglés.
@@ -101,7 +103,7 @@ El juez es más estricto que nosotros, así que sus cifras de fidelidad y releva
 | Tipo | Afirmación | Qué pasa |
 |---|---|---|
 | Acierto | "Opus I fue hijo de Zeus y Protogenia" (verdadera) | Responde *verdadero* con la frase del fragmento [1]. |
-| Abstención correcta | Ra, que no aparece en el corpus | Responde *sin información*. |
+| Abstención correcta | "Ra creó el mundo" (sin información) | Responde *sin información*: el corpus nombra a Ra de pasada en 4 fragmentos, pero ninguno habla de la creación. |
 | Fallo de búsqueda | "Licofrón nació en Eubea" (verdadera) | El documento no está entre las 5 pruebas y el LLM responde *falso* con otro texto que dice Citera. |
 | Fallo de generación | "Opus I fue hijo de Poseidón" (falsa) | El documento sí está, pero el LLM lee mal la prueba: la da por verdadera aunque el fragmento dice "Zeus". |
 | Respuesta sin pruebas | Isis, madre y maga (sin información) | Responde *verdadero* con fragmentos que no la describen. |
