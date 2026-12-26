@@ -1,0 +1,40 @@
+# Configuración del sistema final: la que ganó en el Hito 2.
+# Para probar otra variante, copia este archivo, cambia lo que quieras y usa --config.
+
+raiz: ..            # carpeta del proyecto, relativa a este archivo
+datos: data         # carpeta de datos, relativa a la raíz
+
+recuperacion:
+  metodo: hibrida   # tfidf | bm25 | densa | hibrida
+  bm25_k1: 1.5
+  bm25_b: 0.75
+  modelo_denso: e5  # uno de los de "embeddings"
+  rrf_c: 60         # constante de la fusión RRF
+
+embeddings:
+  e5:               # multilingüe: las afirmaciones pueden llegar en español
+    nombre: intfloat/multilingual-e5-base
+    prefijo_documento: "passage: "
+    prefijo_consulta: "query: "
+  bge:              # solo inglés, para comparar
+    nombre: BAAI/bge-small-en-v1.5
+    prefijo_documento: ""
+    prefijo_consulta: "Represent this sentence for searching relevant passages: "
+
+verificacion:
+  modelo: qwen3:8b
+  prompt: con_prueba        # con_prueba | directo (ver verificacion/prompts.py)
+  fragmentos: 5             # pruebas que recibe el LLM
+  max_por_documento: 2
+  candidatos: 200           # fragmentos que se piden a cada buscador antes de elegir
+
+llm:
+  url: https://yiyuan.tsc.uc3m.es/api/generate
+  variable_clave: UC3M_LLM_KEY    # variable de entorno (o línea del .env) con la clave
+  temperatura: 0
+  num_ctx: 8192
+  timeout: 180                    # segundos
+  intentos: 3
+  espera: 5                       # segundos entre intentos
+  verifica_certificado: false     # el certificado del servidor de la UC3M no se puede verificar
+  cache: true

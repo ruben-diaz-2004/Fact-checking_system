@@ -1,6 +1,7 @@
 # Datos descargados y procesados (no se suben: pesan y tienen derechos de autor)
 data/raw/
 data/processed/
+data/*.zip
 
 # Ficheros del sistema operativo (y metadatos que Windows añade al copiar a WSL)
 .DS_Store
@@ -11,6 +12,10 @@ Thumbs.db
 # Python
 __pycache__/
 *.pyc
+*.egg-info/
+build/
+dist/
+.pytest_cache/
 .venv/
 venv/
 

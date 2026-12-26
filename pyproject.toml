@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "factcheck"
+description = "Fact-checking de mitología griega, romana y nórdica con RAG"
+readme = "README.md"
+requires-python = ">=3.10,<3.13"
+dynamic = ["version"]
+# Aquí, lo que usa cada parte; las versiones exactas con las que se ha probado están en requirements.txt
+dependencies = [
+    "numpy", "pandas", "pyyaml", "requests", "tqdm",
+    "spacy>=3.8,<3.9", "contractions", "langdetect",
+    "bm25s", "gensim",
+    "sentence-transformers", "chromadb>=1.0",
+    "fastapi", "uvicorn",
+    "yt-dlp",
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "httpx", "ipykernel", "nbconvert"]
+
+[project.scripts]
+factcheck = "factcheck.interfaz.terminal:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.dynamic]
+version = { attr = "factcheck.__version__" }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["datos: necesita el corpus indexado (se salta solo si no está)"]
