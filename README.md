@@ -195,6 +195,7 @@ referencia/   notebooks de clase
 - [`docs/corpus.md`](docs/corpus.md): fuentes, limpieza, formato de los datos, queries y licencias.
 - [`docs/comparacion.md`](docs/comparacion.md): LLM sin RAG, BM25, híbrida y preguntas.
 - [`docs/resultado_final.md`](docs/resultado_final.md): resultado con el test y qué se puede concluir.
+- [`docs/analisis_previo.md`](docs/analisis_previo.md): en qué falla el sistema, autoría de los fragmentos y propuesta de LoRA.
 - [`docs/conjunto_test.md`](docs/conjunto_test.md) y [`docs/viabilidad_test.md`](docs/viabilidad_test.md): cómo se hace el test, y qué dan FEVER y Wikidata.
 - [`MILESTONE_1.md`](MILESTONE_1.md), [`MILESTONE_2.md`](MILESTONE_2.md), `notebooks/hito1.ipynb` y `notebooks/hito2.ipynb`: lo entregado en los hitos. Se conservan como historial; los notebooks usan los scripts antiguos, que están en la rama `desarrollo`.
 
