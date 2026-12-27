@@ -344,6 +344,11 @@ def postura_tiempos(config, args):
     evalua.tiempos(config, args.sistema)
 
 
+def postura_todo(config, args):
+    from factcheck.postura import todo
+    return todo.ejecuta(config.rutas)
+
+
 def postura_informe(config, args):
     from factcheck.postura import evalua
     print(evalua.informe(config.rutas))
@@ -457,6 +462,7 @@ def crea_parser():
         p.add_argument("sistema", help="uno de evalua.SISTEMAS")
         if nombre == "evalua":
             p.add_argument("conjuntos", nargs="+", help="desarrollo, test, reales, vitaminc_desarrollo, vitaminc_test")
+    orden(postura, "todo", postura_todo, "todos los pasos que falten, desde los votos hasta el informe (se puede reanudar)")
     orden(postura, "informe", postura_informe, "tablas de resultados, sin llamar a ningún modelo")
     return parser
 

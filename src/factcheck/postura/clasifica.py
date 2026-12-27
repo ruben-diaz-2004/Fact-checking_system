@@ -148,7 +148,10 @@ class Local:
             opciones |= {"device_map": {"": 0}, "quantization_config": BitsAndBytesConfig(
                 load_in_4bit=True, bnb_4bit_quant_type="nf4", bnb_4bit_compute_dtype=torch.bfloat16, bnb_4bit_use_double_quant=True)}
         self.modelo = AutoModelForCausalLM.from_pretrained(base, **opciones)
-        if not en_4_bits:
+        if en_4_bits:       # la misma precisión que al entrenar: si no, el adaptador recargado no contesta igual
+            from peft import prepare_model_for_kbit_training
+            self.modelo = prepare_model_for_kbit_training(self.modelo, use_gradient_checkpointing=False)
+        else:
             self.modelo.to(0)
         if adaptador:
             from peft import PeftModel

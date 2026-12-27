@@ -1,7 +1,7 @@
 # Extensión LoRA: ¿el fragmento apoya, contradice o no dice nada?
 
-**Estado (27 de diciembre de 2026): código y plan listos, sin entrenar y sin resultados.** Este plan se escribe antes de
-crear los conjuntos y de evaluar nada. Los resultados se añadirán al final sin cambiarlo.
+**Estado (27 de diciembre de 2026): conjuntos creados y pares reales votados; sin entrenar y sin resultados.** Este plan se
+escribió antes de crear los conjuntos y de evaluar nada. Los resultados se añadirán al final sin cambiarlo.
 
 ## Qué se compara
 
@@ -49,7 +49,8 @@ Son cifras aproximadas: las dos primeras cambian al crear los conjuntos. Un terc
    válida cuenta como fallo. También acierto y F1 de cada postura.
 2. **Comparación principal:** LoRA menos `qwen3:8b`. Solo se dirá que uno gana si el intervalo de la diferencia no incluye el cero.
 3. **Lo que se elige** (el prompt de `qwen3:8b` y el momento de parar el LoRA) se elige con desarrollo: 60 personajes y 120
-   pares de VitaminC. Los demás ajustes están fijos: 3 épocas, r = 16, tasa 2e-4 y lotes de 16.
+   pares de VitaminC. Los demás ajustes están fijos: 2 épocas, r = 16, tasa 2e-4 y lotes de 16. *(El primer plan decía 3 épocas. Se
+   bajó a 2 por tiempo, tras medir unos 13 segundos por paso con frases inventadas y antes de tener ningún resultado.)*
 4. **Cada sistema pasa una sola vez por el test.** El programa se niega a repetirlo.
 5. **Tiempo:** segundos de un par y de los cinco fragmentos de una afirmación. `qwen3:8b` corre en el servidor de la universidad y
    su tiempo incluye la red, así que no es una comparación con el mismo equipo.
@@ -60,15 +61,11 @@ Son cifras aproximadas: las dos primeras cambian al crear los conjuntos. Un terc
 ```bash
 .venv/bin/pip install -r requirements-lora.txt
 .venv/bin/factcheck postura datos                 # aparta el test y crea los pares y los lotes de los revisores
-.venv/bin/factcheck postura datos --generados     # pares escritos por un LLM
-.venv/bin/factcheck postura votos                 # cuando hayan votado los tres revisores
-.venv/bin/factcheck postura entrena prueba --pasos 10         # ¿cabe en memoria?
-.venv/bin/factcheck postura entrena lora
-.venv/bin/factcheck postura entrena lora_solo_afirmacion --solo-afirmacion
-.venv/bin/factcheck postura evalua lora desarrollo vitaminc_desarrollo test reales vitaminc_test
-.venv/bin/factcheck postura tiempos lora
-.venv/bin/factcheck postura informe
+# aquí votan los tres revisores
+.venv/bin/factcheck postura todo                  # lo demás: pares del LLM, entrenar, evaluar, tiempos e informe
 ```
+
+Si `todo` se corta, se repite y sigue por el paso que faltaba. Cada paso se puede lanzar también suelto (`factcheck postura --help`).
 
 VitaminC se descarga aparte de [Hugging Face](https://huggingface.co/datasets/tals/vitaminc) en `data/raw/vitaminc/`. Ni sus datos ni los
 pesos se suben al repositorio.

@@ -137,6 +137,42 @@ def test_la_diferencia_consigo_mismo_es_cero():
     assert inf <= valor <= sup
 
 
+def test_todo_se_reanuda_y_evalua_en_test_solo_el_prompt_elegido(tmp_path):
+    from types import SimpleNamespace
+
+    from factcheck.config import Rutas
+    from factcheck.postura import prepara, todo
+    rutas = Rutas(raiz=tmp_path, datos=tmp_path)
+    pares = [{"id": f"x{i}", "postura": p, "personaje": f"s{i}"} for i, p in enumerate([APOYA, CONTRADICE, NADA])]
+    for c in (*evalua.DESARROLLO, *evalua.TEST):
+        escribe_jsonl(pares, prepara.carpeta(rutas) / f"{c}.jsonl")
+    (prepara.carpeta(rutas) / "reales.jsonl").unlink()
+    hechas, corta = [], ["entrena lora"]
+
+    def lanza(orden, cwd):
+        orden = orden[4:]
+        if " ".join(orden) in corta:
+            return SimpleNamespace(returncode=1)
+        hechas.append(orden)
+        destino = next(r for o, r in todo.pasos(rutas) if o == orden)
+        destino.parent.mkdir(parents=True, exist_ok=True)
+        if orden[0] == "evalua":        # el prompt directo falla una; todo lo demás acierta
+            escribe_jsonl([{"id": p["id"], "postura": APOYA if orden[1] == "prompt_directo" else p["postura"]} for p in pares], destino)
+        elif orden[0] == "tiempos":
+            destino.write_text(json.dumps({"sistema": orden[1], "un_par_mediana": 1, "un_par_p95": 1, "cinco_mediana": 1}))
+        else:
+            escribe_jsonl(pares, destino)
+        return SimpleNamespace(returncode=0)
+
+    assert todo.ejecuta(rutas, lanza) == 1 and [o[0] for o in hechas] == ["datos", "votos"]
+    corta.clear()
+    assert todo.ejecuta(rutas, lanza) == 0
+    assert len(hechas) == len({tuple(o) for o in hechas})       # nada se repite
+    en_test = {o[1] for o in hechas if o[0] == "evalua" and o[2] in evalua.TEST}
+    assert en_test == {"prompt_detalle", *todo.LOCALES}
+    assert "LoRA menos qwen3:8b" in (rutas.resultados / "postura" / "informe.md").read_text(encoding="utf-8")
+
+
 def test_tasa_sube_y_baja():
     valores = [tasa(p, 100) for p in range(100)]
     assert max(valores) == pytest.approx(TASA) and valores[0] < valores[4] and valores[-1] < valores[50] < TASA
