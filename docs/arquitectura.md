@@ -51,8 +51,8 @@ de ninguno de ellos.
 
 - **Las variantes son archivos.** Cada YAML de `configs/` parte de `final.yaml` (`parte_de`) y solo dice
   qué cambia: `sin_rag`, `bm25`, `preguntas` y `preguntas_guia`. Así todas comparten el mismo código.
-- **El test se cierra antes de evaluar.** `evaluacion/propuestas_test.py` propone, `revision_test.py`
-  crea y lee las hojas, y ninguno de los dos llama al verificador.
+- **El test se cierra antes de evaluar.** `evaluacion/propuestas_test.py` propone, `revisores.py` prepara
+  y junta los votos automáticos, `revision_test.py` crea y lee la hoja de la persona, y ninguno llama al verificador.
 
 ## Plan de migración
 

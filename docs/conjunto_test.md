@@ -1,7 +1,7 @@
 # Conjunto de test: cómo se ha hecho
 
-**Estado (26 de diciembre de 2026):** 120 candidatas generadas y repartidas en tres hojas. Falta la
-revisión a mano. El test final (`data/afirmaciones_test.jsonl`) todavía no existe.
+**Estado (27 de diciembre de 2026):** cerrado, con 48 afirmaciones (`data/afirmaciones_test.jsonl`). Todavía no se
+ha evaluado ningún sistema con él.
 
 Las 250 afirmaciones de `data/afirmaciones.jsonl` son de **ajuste**: con ellas se han elegido el modelo,
 el prompt y las variantes. Sus cifras son optimistas y no sirven como resultado final. El test es
@@ -11,9 +11,13 @@ aparte: se cierra primero y se evalúa después, una sola vez.
 
 > Las candidatas las generó `gemma3:4b`, que no es ninguno de los modelos evaluados, a partir de fragmentos
 > del corpus: 120, repartidas por igual entre cuatro etiquetas (verdadero, falso, depende de la fuente y
-> sin información) y dos idiomas. Los tres miembros del grupo las revisan una a una con el fragmento
-> delante, y de las aprobadas se eligen 72 al azar, 9 por etiqueta e idioma. Ninguna candidata se pasó por
-> el sistema antes de cerrar el test ni se descartó por lo que este respondería.
+> sin información) y dos idiomas. Tres revisores automáticos (tres modelos de Claude) votaron cada una a ciegas.
+> Una sola persona del grupo revisó, también a ciegas, 62: las 29 en que no coincidían, las 13 en que coincidían
+> contra el veredicto propuesto y 20 al azar entre las demás. En esas 20 la persona coincidió con los revisores en
+> 11 (55 %, IC 95 % [34 %; 74 %]). Por ese acuerdo bajo se excluyeron las 34 en que la persona y la mayoría no
+> coincidían. De las 84 restantes se eligieron 48 al azar, 6 por etiqueta e idioma: en 15 coinciden la persona y
+> la mayoría, y las otras 33 solo las decidieron los revisores automáticos. Ninguna candidata se pasó por el
+> sistema antes de cerrar el test ni se descartó por lo que este respondería.
 
 ## Generación
 
@@ -53,7 +57,7 @@ Es floja, y por eso la tarea va por pasos y el código hace lo que puede. No se 
   the Lemnian women's massacre thanks to his daughter Jason», «La hija de Deméter, Hades», «Afrodita
   […] estableció su hogar en Nuestro». Se rehicieron **solo las 30 falsas** con la regla del mismo género.
   Ahora son errores creíbles: «Theseus constructed wings to help him and his son escape King Minos».
-- **Quedan fallos que tiene que cazar la revisión:**
+- **Quedaban fallos para la revisión:**
   - Verdaderas que no lo son: «Atenea mató a Medusa mientras dormía en su templo».
   - Traducciones malas: «Fuego Dorado» por Vellocino de Oro, «la yema de Filéctes» por el arco de Filoctetes.
   - Sin información poco naturales: «Skagarr, un sanador experto de Uppsala, enseñó a Frey el arte de la
@@ -61,33 +65,106 @@ Es floja, y por eso la tarea va por pasos y el código hace lo que puede. No se 
 
 ## Revisión
 
-Cada persona tiene una hoja con 40 afirmaciones, 5 de cada etiqueta e idioma, que se abre en Google Sheets.
-La primera pestaña explica los criterios. En la segunda se acepta, corrige o descarta cada una.
+**No se revisan todas a mano.** Primero votan tres revisores automáticos y después una sola persona, Santi,
+revisó 62 de las 120.
+
+**1. Tres revisores automáticos a ciegas.** Cada uno vota las 120: verdadero, falso, depende, sin
+información o descartar. Ve la afirmación y tres fragmentos, pero no el veredicto propuesto ni los votos de los
+otros. Todas llevan tres fragmentos barajados y un código al azar: el número de fragmentos o el
+identificador original delatarían el veredicto. Las instrucciones están en `evaluacion/revisores.py`.
+
+| Revisor | Modelo | Qué se le pide | Controles acertados |
+|---|---|---|---|
+| Literal | Claude Haiku 5.5 | Aceptar solo lo que está escrito | 22 de 24 |
+| Refutador | Claude Opus 5.6 | Intentar demostrar que está mal | 24 de 24 |
+| Planteamiento | Claude Sonnet 5.6 | Mirar primero si está bien planteada | 21 de 24 |
+
+Los controles son 24 afirmaciones de ajuste, con respuesta conocida, mezcladas con las candidatas sin decirlo (8
+verdaderas, 8 falsas y 8 sin información; en el ajuste no hay «depende»). Antes se probaron `gemma2:9b`,
+`falcon3:10b` y `mistral:7b`, del servidor de la UC3M, con 24 de ajuste: acertaron 13, 15 y 12, y se
+descartaron.
+
+**Independencia real: parcial.** Son tres modelos distintos, con instrucciones distintas y sin ver los votos de
+los demás, y ninguno es de los evaluados (`qwen3:8b`, `llama3.1:8b`) ni el que escribió las afirmaciones
+(`gemma3:4b`). Pero los tres son de la misma empresa (Anthropic) y leen los mismos fragmentos, así que
+pueden equivocarse a la vez. Coinciden de dos en dos entre el 77 % y el 89 % de las veces (kappa de 0,70 a
+0,86). En 2 de los 24 controles fallaron dos revisores a la vez; los tres, en ninguno. Se lanzaron desde Claude Code, el mismo asistente que ayudó
+con el código.
+
+**2. La etiqueta es la de la mayoría.** En las 120 hubo al menos dos votos iguales, y en 96 la mayoría coincide
+con el veredicto propuesto.
+
+**3. Una persona revisa solo una parte**, también a ciegas:
+
+| Por qué | Filas |
+|---|---|
+| Los tres revisores no coinciden | 29 |
+| Coinciden, pero en contra del veredicto propuesto | 13 |
+| Muestra al azar entre las 78 en que coinciden entre sí y con lo propuesto | 20 |
+| **Total** | **62** |
+
+En la hoja no aparecen ni los votos, ni el veredicto propuesto, ni por qué está cada fila, y el orden es al azar.
+Las otras 58 se quedan con el voto unánime y **no las ha revisado nadie a mano**.
+
+**4. Un script lo cierra.** `test-construye` calcula en cuántas de las 20 de la muestra coincide la persona
+con los tres revisores, con su intervalo del 95 % (Wilson), lo guarda en `data/resultados/acuerdo_test.json` y
+genera el test. En cada afirmación, `revisada_por` dice quién decidió la etiqueta: `persona_y_revisores` (coinciden)
+o `tres_revisores` (no la revisó nadie a mano).
+
+### Resultado de la revisión
+
+| Grupo | La persona coincide con la mayoría |
+|---|---|
+| **Muestra al azar** | **11 de 20 (55 %, IC 95 % [34 %; 74 %])** |
+| Sin unanimidad | 13 de 29 |
+| Contra el veredicto propuesto | 4 de 13 |
+
+**Es un acuerdo bajo.** En la muestra se concentra en «depende»: coinciden en 3 de 9, y en 8 de 11 de las
+demás. En esos casos los fragmentos parecen dar dos versiones y la persona eligió otra etiqueta, pero no se ha
+comprobado quién acierta: no hubo una segunda revisión ni otra persona que desempatara.
+
+**Qué se hizo.** Lo previsto era que en las 62 mandara la persona. Al ver el acuerdo, y antes de evaluar ningún
+sistema, se cambió la regla: **si la persona y la mayoría no coinciden, la afirmación no entra en el test**.
+Salieron 34; otras 2 las descartaron ambos, y quedaron 84. Como el grupo más pequeño (verdaderas en
+español) tiene 6, el test lleva 6 por etiqueta e idioma en vez de los 9 previstos.
+
+| Etiqueta | Coinciden persona y mayoría | Solo revisores | Total |
+|---|---|---|---|
+| Verdadero | 5 | 7 | 12 |
+| Falso | 4 | 8 | 12 |
+| Depende | 3 | 9 | 12 |
+| Sin información | 3 | 9 | 12 |
+| **Total** | **15** | **33** | **48** |
 
 ```bash
-factcheck conjuntos test-candidatas                                   # ya hecho
-factcheck conjuntos test-hojas CARPETA --personas santi javier ruben  # ya hecho
-factcheck conjuntos test-construye CARPETA                            # con las tres hojas revisadas
+factcheck conjuntos test-candidatas           # ya hecho
+factcheck conjuntos test-lotes                # ya hecho: lo que leen los revisores automáticos
+factcheck conjuntos test-hoja HOJA.xlsx       # ya hecho, con los votos emitidos
+factcheck conjuntos test-construye HOJA.csv --por-grupo 6    # ya hecho, con la hoja revisada (.xlsx o .csv)
 ```
 
-`test-construye` avisa de decisiones sin rellenar, etiquetas que no existen, afirmaciones repetidas (también
-con las de ajuste), fragmentos que no están en el corpus y «depende» con un solo documento. Si hay errores
-o faltan afirmaciones para el reparto, no crea nada. Una vez creado, se niega a sustituir el test.
+`test-construye` avisa de filas sin revisar o perdidas, veredictos que no existen, afirmaciones repetidas
+(también con las de ajuste), fragmentos que no están en el corpus y «depende» con un solo documento. Si hay
+errores o faltan afirmaciones para el reparto, no crea el test. Una vez creado, se niega a sustituirlo.
 
-- Hace falta `data/processed/test_candidatas.jsonl`, del mismo ordenador donde se generaron: **no hay que
-  volver a generarlas** después de repartir las hojas.
-- Las hojas y las candidatas llevan texto de las fuentes, con derechos: no se suben al repositorio. El test
-  final solo lleva las afirmaciones, las etiquetas y los identificadores.
+- Hacen falta `data/processed/test_candidatas.jsonl` y `data/processed/revisores/`, del mismo ordenador donde
+  se generaron: **no hay que volver a generarlos** una vez empezada la revisión.
+- La hoja, los lotes y las candidatas llevan texto de las fuentes, con derechos: no se suben al repositorio. El
+  test final solo lleva las afirmaciones, las etiquetas y los identificadores.
 
 ## Limitaciones
 
-- **72 afirmaciones son pocas:** con 9 por etiqueta e idioma, un fallo mueve ese grupo 11 puntos. Solo se
+- **33 de las 48 etiquetas las deciden solo modelos**, los tres de la misma empresa, y el acuerdo con la persona
+  en la muestra fue del 55 %. Parte de esas etiquetas puede estar mal, sobre todo en «depende». Conviene dar
+  también el resultado en las 15 en que coinciden, aunque sean muy pocas.
+- **48 afirmaciones son pocas:** con 6 por etiqueta e idioma, un fallo mueve ese grupo 17 puntos. Solo se
   podrán defender diferencias grandes.
-- **Una sola persona revisa cada afirmación.** Para medir el acuerdo haría falta que dos revisaran las mismas.
-- **Quien revisa ve la etiqueta propuesta**, y eso puede influir.
+- **Quitar las discutidas hace el test más fácil:** suelen ser las ambiguas, así que las cifras pueden ser
+  optimistas. En las que nadie revisó a mano no se ha podido aplicar ese filtro.
+- **Revisó una sola persona.** No hay acuerdo entre personas.
 - **«Sin información» se comprueba con los mismos buscadores** que usa el sistema: si los dos pasan por alto
-  un fragmento, la etiqueta estará mal. Por eso hay que buscarlo también a mano.
+  un fragmento, la etiqueta estará mal, y ni los revisores ni la persona lo notarían, porque solo leen tres.
 - **Falsas y «depende» son poco variadas:** las primeras cambian siempre un personaje, y las segundas tratan
   solo de parentesco y muertes.
-- **El sistema aún no puede responder «depende».** Antes de evaluar hay que decidir cómo se cuentan esas 18.
+- **El sistema aún no puede responder «depende».** Antes de evaluar hay que decidir cómo se cuentan esas 12.
 - **No se puede regenerar igual:** el servidor del LLM no siempre da la misma respuesta.

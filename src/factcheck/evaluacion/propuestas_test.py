@@ -1,5 +1,5 @@
 """
-Propone las afirmaciones candidatas del conjunto de test, para que el grupo las revise a mano.
+Propone las afirmaciones candidatas del conjunto de test, que después pasan por revisores.py y revision_test.py.
 
 Las escribe gemma3:4b, que no es ninguno de los modelos evaluados. Pedirle de una vez una afirmación falsa daba
 muchas que eran ciertas o absurdas, así que la tarea va por pasos y lo que se puede se hace por código:

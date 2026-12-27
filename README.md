@@ -106,7 +106,7 @@ Comparación con el mismo LLM y las mismas 250 afirmaciones, repetida el 26 de d
 
 El sistema es el mismo que dio 0,824: el servidor del LLM no siempre responde igual, y entre dos pasadas cambian de 7 a 13 veredictos. Por eso la mejora con preguntas no es concluyente y se queda como opción. El análisis está en [`docs/comparacion.md`](docs/comparacion.md).
 
-**Estas 250 afirmaciones son de ajuste, no de test final.** El test, aparte, está en revisión: [`docs/conjunto_test.md`](docs/conjunto_test.md).
+**Estas 250 afirmaciones son de ajuste, no de test final.** El test, aparte, ya está cerrado con 48 afirmaciones, pero aún no se ha evaluado nada con él. Solo una parte se revisó a mano: [`docs/conjunto_test.md`](docs/conjunto_test.md).
 
 ### Limitaciones
 
@@ -124,7 +124,7 @@ factcheck evalua recuperacion --equivalentes    # el buscador de la configuraci�
 factcheck evalua generacion --nombre prueba     # las 250 afirmaciones por el sistema (usa el LLM)
 factcheck evalua juez --nombre prueba           # juez de las explicaciones (usa el LLM)
 factcheck evalua compara final bm25 sin_rag     # sistemas ya evaluados, con el primero de referencia
-factcheck conjuntos test-construye CARPETA      # valida las hojas revisadas y crea el test final
+factcheck conjuntos test-construye HOJA         # valida la hoja revisada, mide el acuerdo y crea el test final
 ```
 
 En `configs/` están las variantes comparadas: `sin_rag`, `bm25`, `preguntas` y `preguntas_guia`. Cada archivo solo dice en qué cambia respecto a `final.yaml`.
@@ -183,5 +183,5 @@ referencia/   notebooks de clase
 
 ## Uso de IA generativa
 
-- **En el sistema:** `qwen3:8b` es el LLM del verificador. `llama3.1:8b` se evaluó como alternativa, clasificó los artículos de Wikipedia, propuso las queries, las afirmaciones y sus traducciones, y hace de juez. `gemma3:4b` ha propuesto las candidatas del test, pendientes de revisar. Las demás propuestas se revisaron todas a mano; la clasificación de Wikipedia se validó con 100 artículos y se corrigió con 255 etiquetas manuales.
+- **En el sistema:** `qwen3:8b` es el LLM del verificador. `llama3.1:8b` se evaluó como alternativa, clasificó los artículos de Wikipedia, propuso las queries, las afirmaciones y sus traducciones, y hace de juez. `gemma3:4b` ha propuesto las 120 candidatas del test, y tres modelos de Claude (Haiku 5.5, Sonnet 5.6 y Opus 5.6) las han votado a ciegas; una persona revisó 62, no todas, y se excluyeron las discutidas. Las demás propuestas se revisaron todas a mano; la clasificación de Wikipedia se validó con 100 artículos y se corrigió con 255 etiquetas manuales.
 - **Como asistente:** Claude (Anthropic) ayudó a diseñar el sistema, a escribir y reorganizar el código, los tests y la documentación, a proponer decisiones en las revisiones y a analizar los resultados.

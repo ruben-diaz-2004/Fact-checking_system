@@ -12,6 +12,7 @@ Los módulos se importan dentro de cada orden para que las que no usan modelos r
 import argparse
 import json
 import sys
+from collections import Counter
 from dataclasses import replace
 from pathlib import Path
 
@@ -215,7 +216,7 @@ def conjuntos_test_candidatas(config, args):
     previas = []
     if salida.exists():
         if not args.solo:
-            raise ValueError(f"Ya existe {salida}. Si las hojas están repartidas, no hay que volver a generarlas.")
+            raise ValueError(f"Ya existe {salida}. Si la revisión ha empezado, no hay que volver a generarlas.")
         previas = [c for c in lee_jsonl(salida) if c["etiqueta"] != args.solo]
     if not relaciones.exists():
         wikidata.descarga(config.rutas)
@@ -234,38 +235,67 @@ def conjuntos_test_candidatas(config, args):
         print(f"  {motivo}: {n}")
 
 
-def conjuntos_test_hojas(config, args):
-    from factcheck.evaluacion import revision_test
+def _candidatas_test(config):
+    return lee_jsonl(config.rutas.processed / "test_candidatas.jsonl", "factcheck conjuntos test-candidatas")
+
+
+def conjuntos_test_lotes(config, args):
+    from factcheck.evaluacion import generacion, revisores
+    from factcheck.recuperacion import Coleccion, crea_buscador
+    coleccion, carpeta = Coleccion.carga(config.rutas), config.rutas.processed / "revisores"
+    controles = revisores.elige_controles(generacion.carga_afirmaciones(config.rutas))
+    clave = revisores.crea_lotes(_candidatas_test(config), controles, coleccion, crea_buscador(config, coleccion).buscadores,
+                                 carpeta)
+    print(f"{len(clave)} afirmaciones ({len(controles)} son controles) en {revisores.N_LOTES} lotes por revisor: {carpeta}")
+
+
+def conjuntos_test_hoja(config, args):
+    from factcheck.evaluacion import revision_test, revisores
     from factcheck.recuperacion import Coleccion
-    candidatas = lee_jsonl(config.rutas.processed / "test_candidatas.jsonl", "factcheck conjuntos test-candidatas")
-    revision_test.hojas(candidatas, Coleccion.carga(config.rutas), args.personas, Path(args.carpeta))
+    candidatas = _candidatas_test(config)
+    clave, votos, acierto = revisores.lee_votos(config.rutas.processed / "revisores")
+    for revisor, (bien, total) in acierto.items():
+        print(f"  {revisor}: acierta {bien} de {total} controles")
+    motivos = revisores.reparte(candidatas, votos)
+    print("  " + ", ".join(f"{n} {m}" for m, n in Counter(motivos.values()).items()))
+    revision_test.crea_hoja(candidatas, motivos, clave, Coleccion.carga(config.rutas), Path(args.hoja))
+    print(f"{args.hoja}: {len(motivos)} afirmaciones por revisar")
 
 
 def conjuntos_test_construye(config, args):
-    from factcheck.evaluacion import generacion, revision_test
+    from factcheck.evaluacion import generacion, revision_test, revisores
     from factcheck.recuperacion import Coleccion
     salida = config.rutas.datos / "afirmaciones_test.jsonl"
     if salida.exists() and not args.rehacer:
         raise ValueError(f"{salida} ya está cerrado. Para cambiarlo a propósito, usa --rehacer.")
-    candidatas = lee_jsonl(config.rutas.processed / "test_candidatas.jsonl", "factcheck conjuntos test-candidatas")
-    filas = revision_test.lee_hojas(Path(args.carpeta))
-    aprobadas, errores = revision_test.valida(filas, candidatas, Coleccion.carga(config.rutas),
+    candidatas = _candidatas_test(config)
+    clave, votos, acierto = revisores.lee_votos(config.rutas.processed / "revisores")
+    motivos = revisores.reparte(candidatas, votos)
+    filas = revision_test.lee_hoja(Path(args.hoja))
+    aprobadas, errores = revision_test.valida(filas, candidatas, motivos, votos, clave, Coleccion.carga(config.rutas),
                                               generacion.carga_afirmaciones(config.rutas))
-    decisiones = [f["decision"].lower() or "sin decidir" for f in filas]
-    print(f"{len(filas)} filas: " + ", ".join(f"{decisiones.count(d)} {d}" for d in sorted(set(decisiones))))
-    for (etiqueta, idioma), n in sorted(revision_test.recuento(aprobadas).items()):
-        print(f"  {etiqueta:16s} {idioma}: {n}")
     if errores:
-        print(f"\n{len(errores)} errores que hay que arreglar en las hojas:")
+        print(f"{len(errores)} errores que hay que arreglar en la hoja:")
         for e in errores:
             print(f"  {e}")
         return 1
+    resumen = revision_test.acuerdo(filas, motivos, votos, clave)
+    resumen["controles"] = {r: {"aciertos": bien, "total": total} for r, (bien, total) in acierto.items()}
+    ruta = config.rutas.resultados / "acuerdo_test.json"
+    ruta.write_text(json.dumps(resumen, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    m = resumen["muestra"]
+    print(f"Acuerdo entre la persona y los tres revisores en la muestra: {m['iguales']} de {m['total']} "
+          f"({m['acuerdo']:.0%}, IC 95 % [{m['ic95'][0]:.0%}; {m['ic95'][1]:.0%}]). Guardado en {ruta}")
+    print(f"Fuera por desacuerdo entre la persona y la mayoría: {resumen['excluidas_por_desacuerdo']}")
+    print(f"{len(aprobadas)} aprobadas de {len(candidatas)}:")
+    for (etiqueta, idioma), n in sorted(revision_test.recuento(aprobadas).items()):
+        print(f"  {etiqueta:16s} {idioma}: {n}")
     elegidas, faltan = revision_test.elige(aprobadas, args.por_grupo)
     if faltan:
         print("\nFaltan afirmaciones para el reparto pedido:")
         for (etiqueta, idioma), n in faltan.items():
             print(f"  {etiqueta} en {idioma}: {n}")
-        print("Recupera alguna descartada o usa un --por-grupo menor.")
+        print("Usa un --por-grupo menor.")
         return 1
     escribe_jsonl(elegidas, salida)
     print(f"\nTest final: {len(elegidas)} afirmaciones en {salida}")
@@ -352,12 +382,13 @@ def crea_parser():
     p.add_argument("--por-grupo", type=int, default=15, help="de cada etiqueta e idioma (por defecto, 15: 120 en total)")
     p.add_argument("--semilla", type=int, default=0)
     p.add_argument("--solo", choices=["verdadero", "falso", "depende", "sin_informacion"],
-                   help="rehace solo esta etiqueta; únicamente antes de repartir las hojas")
-    p = orden(conjuntos, "test-hojas", conjuntos_test_hojas, "reparte las candidatas en una hoja de revisión por persona")
-    p.add_argument("carpeta")
-    p.add_argument("--personas", nargs="+", required=True)
-    p = orden(conjuntos, "test-construye", conjuntos_test_construye, "valida las hojas revisadas y crea el test final")
-    p.add_argument("carpeta")
+                   help="rehace solo esta etiqueta; únicamente antes de empezar la revisión")
+    orden(conjuntos, "test-lotes", conjuntos_test_lotes, "prepara lo que leen a ciegas los tres revisores automáticos")
+    p = orden(conjuntos, "test-hoja", conjuntos_test_hoja, "crea la hoja con las candidatas que revisa una persona")
+    p.add_argument("hoja", help="archivo .xlsx que se crea")
+    p = orden(conjuntos, "test-construye", conjuntos_test_construye,
+              "valida la hoja revisada, calcula el acuerdo en la muestra y crea el test final")
+    p.add_argument("hoja", help="la hoja revisada, .xlsx o .csv")
     p.add_argument("--por-grupo", type=int, default=9, help="de cada etiqueta e idioma (por defecto, 9: 72 en total)")
     p.add_argument("--rehacer", action="store_true", help="sustituye un test ya cerrado")
     return parser

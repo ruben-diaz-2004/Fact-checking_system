@@ -1,0 +1,37 @@
+{
+  "muestra": {
+    "iguales": 11,
+    "total": 20,
+    "acuerdo": 0.55,
+    "ic95": [
+      0.34208200830759966,
+      0.741804979142907
+    ]
+  },
+  "sin_unanimidad": {
+    "iguales": 13,
+    "total": 29
+  },
+  "contra_la_propuesta": {
+    "iguales": 4,
+    "total": 13
+  },
+  "candidatas": 120,
+  "revisadas_a_mano": 62,
+  "solo_revisores": 58,
+  "excluidas_por_desacuerdo": 34,
+  "controles": {
+    "literal": {
+      "aciertos": 22,
+      "total": 24
+    },
+    "refutador": {
+      "aciertos": 24,
+      "total": 24
+    },
+    "planteamiento": {
+      "aciertos": 21,
+      "total": 24
+    }
+  }
+}
