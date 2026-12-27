@@ -81,8 +81,8 @@ para volver a lanzarlos, hay que usar la rama `desarrollo`.
 ## Dónde encajará lo siguiente
 
 No está implementado; esta tabla solo indica el punto de entrada. Ya están hechos la comparación con el
-LLM sin RAG y con BM25, las preguntas de búsqueda ([`comparacion.md`](comparacion.md)) y la preparación
-del conjunto de test ([`conjunto_test.md`](conjunto_test.md)).
+LLM sin RAG y con BM25, las preguntas de búsqueda ([`comparacion.md`](comparacion.md)) el
+conjunto de test ([`conjunto_test.md`](conjunto_test.md)) y su evaluación ([`resultado_final.md`](resultado_final.md)).
 
 | Mejora | Dónde |
 |---|---|

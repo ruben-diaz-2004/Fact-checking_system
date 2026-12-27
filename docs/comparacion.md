@@ -3,8 +3,8 @@
 Mismo LLM (`qwen3:8b`), mismas 250 afirmaciones, 26 de diciembre de 2026.
 
 > **Estas 250 afirmaciones son de ajuste, no de test final.** Con ellas se han elegido el modelo, el prompt
-> y las variantes, así que las cifras son optimistas. El resultado final se medirá con el
-> [conjunto de test](conjunto_test.md).
+> y las variantes, así que las cifras son optimistas. El resultado con el test está en
+> [`resultado_final.md`](resultado_final.md).
 
 | Configuración | Qué hace |
 |---|---|
@@ -84,7 +84,8 @@ español 0,133 [-0,043; 0,297] y en inglés -0,007 [-0,059; 0,048].
 - **Tarda más:** unos 2 segundos por afirmación.
 
 **Decisión:** `final.yaml` sigue por defecto. La mejora no supera el ruido e incumple en parte el objetivo de no
-inventar veredictos. Se deja activable con `--config configs/preguntas_guia.yaml` y se decidirá con el test.
+inventar veredictos. Se deja activable con `--config configs/preguntas_guia.yaml` y en el test
+empató con `final` ([`resultado_final.md`](resultado_final.md)): sigue sin activarse.
 
 **Exigir que la prueba sea copia literal no lo arregla:** calculado con las respuestas guardadas, el acierto
 bajaría de 0,832 a 0,696 en `preguntas_guia` y de 0,800 a 0,616 en `final`. Lo que falta es comprobar si la

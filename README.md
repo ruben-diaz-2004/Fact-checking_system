@@ -95,7 +95,24 @@ Veredictos, con 250 afirmaciones revisadas a mano (entre corchetes, intervalo de
 
 `factcheck evalua reproduce` recalcula estas cifras y las compara con las publicadas en los Hitos 1 y 2: la tabla completa está en [`docs/resultados.md`](docs/resultados.md). Con `--sin-corpus` comprueba solo los veredictos, sin necesidad del corpus ni del LLM.
 
-Comparación con el mismo LLM y las mismas 250 afirmaciones, repetida el 26 de diciembre de 2026:
+**Resultado final, con el test** (todos con `qwen3:8b`, una sola pasada, 27 de diciembre de 2026), junto a las 250
+afirmaciones de ajuste:
+
+| Sistema | **Test, tres etiquetas (36)** | Test, cuatro etiquetas (48) | Ajuste (250) |
+|---|---|---|---|
+| **Híbrida + LLM (el sistema)** | **0,806** [0,667; 0,917] | 0,604 | 0,800 |
+| BM25 + LLM | 0,778 [0,639; 0,917] | 0,583 | 0,744 |
+| LLM sin RAG | 0,528 [0,361; 0,694] | 0,396 | 0,412 |
+| Híbrida + preguntas (mejora no demostrada, sin activar) | 0,806 [0,667; 0,917] | 0,604 | 0,832 |
+
+- El resultado principal es el de **tres etiquetas**. Con las cuatro, el tope es 0,750, porque el sistema no puede responder *depende de la fuente*.
+- Solo es clara la ventaja sobre el **LLM sin RAG**. Con 36 afirmaciones no se puede decir que la híbrida supere a BM25, ni que las preguntas ayuden.
+- Las 250 se usaron para ajustar el sistema: no son un resultado final.
+- Las etiquetas del test son **aproximadas**: se revisó a mano solo una parte, de forma rápida, y el acuerdo con los revisores automáticos en la muestra fue bajo (11 de 20).
+
+Todo el detalle: [`docs/resultado_final.md`](docs/resultado_final.md) y [`docs/conjunto_test.md`](docs/conjunto_test.md).
+
+Comparación completa con las 250 de ajuste, repetida el 26 de diciembre de 2026:
 
 | Sistema | Acierto | F1 macro | Inglés | Español |
 |---|---|---|---|---|
@@ -106,15 +123,13 @@ Comparación con el mismo LLM y las mismas 250 afirmaciones, repetida el 26 de d
 
 El sistema es el mismo que dio 0,824: el servidor del LLM no siempre responde igual, y entre dos pasadas cambian de 7 a 13 veredictos. Por eso la mejora con preguntas no es concluyente y se queda como opción. El análisis está en [`docs/comparacion.md`](docs/comparacion.md).
 
-**Estas 250 afirmaciones son de ajuste, no de test final.** El test, aparte, ya está cerrado con 48 afirmaciones, pero aún no se ha evaluado nada con él. Solo una parte se revisó a mano: [`docs/conjunto_test.md`](docs/conjunto_test.md).
-
 ### Limitaciones
 
 - **Español:** la búsqueda encuentra menos (el corpus está en inglés) y el acierto baja de 0,855 a 0,700.
 - **Pruebas:** solo el 71 % de las frases de prueba son copia literal del fragmento. La regla exige que haya frase, no que sea literal.
 - **Datos secundarios:** el sistema da por verdaderas algunas afirmaciones con un detalle cambiado.
 - **Versiones distintas de un mito:** aún no hay un veredicto *depende de la fuente*.
-- **Evaluación optimista:** las afirmaciones parafrasean fragmentos del corpus, las propuso uno de los modelos evaluados y se han usado para ajustar el sistema.
+- **Ajuste optimista:** las 250 afirmaciones parafrasean fragmentos del corpus, las propuso uno de los modelos evaluados y se han usado para ajustar el sistema.
 
 ## Evaluar
 
@@ -124,6 +139,7 @@ factcheck evalua recuperacion --equivalentes    # el buscador de la configuraci�
 factcheck evalua generacion --nombre prueba     # las 250 afirmaciones por el sistema (usa el LLM)
 factcheck evalua juez --nombre prueba           # juez de las explicaciones (usa el LLM)
 factcheck evalua compara final bm25 sin_rag     # sistemas ya evaluados, con el primero de referencia
+factcheck evalua test                           # tablas del resultado final (sin LLM)
 factcheck conjuntos test-construye HOJA         # valida la hoja revisada, mide el acuerdo y crea el test final
 ```
 
@@ -178,6 +194,7 @@ referencia/   notebooks de clase
 - [`docs/arquitectura.md`](docs/arquitectura.md): módulos, decisiones y de dónde viene cada pieza.
 - [`docs/corpus.md`](docs/corpus.md): fuentes, limpieza, formato de los datos, queries y licencias.
 - [`docs/comparacion.md`](docs/comparacion.md): LLM sin RAG, BM25, híbrida y preguntas.
+- [`docs/resultado_final.md`](docs/resultado_final.md): resultado con el test y qué se puede concluir.
 - [`docs/conjunto_test.md`](docs/conjunto_test.md) y [`docs/viabilidad_test.md`](docs/viabilidad_test.md): cómo se hace el test, y qué dan FEVER y Wikidata.
 - [`MILESTONE_1.md`](MILESTONE_1.md), [`MILESTONE_2.md`](MILESTONE_2.md), `notebooks/hito1.ipynb` y `notebooks/hito2.ipynb`: lo entregado en los hitos. Se conservan como historial; los notebooks usan los scripts antiguos, que están en la rama `desarrollo`.
 
