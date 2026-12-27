@@ -108,3 +108,21 @@ def test_intervalo_por_familias_es_mas_ancho_si_se_repiten():
     _, a, b = comparacion.intervalo_por_familias(valores, range(40))
     _, c, d = comparacion.intervalo_por_familias([v for v in valores for _ in range(4)], [i for i in range(40) for _ in range(4)])
     assert (a, b) == (c, d)         # repetir cada caso cuatro veces no da más certeza
+
+
+def test_informe_del_test_final():
+    from factcheck.evaluacion import informe_test as T
+    etiquetas = ["verdadero", "falso", "sin_informacion", "depende"]
+    afirmaciones = [{"aid": f"t{i}", "qid": f"t{i}", "etiqueta": e, "idioma": "en"} for i, e in enumerate(etiquetas)]
+
+    def responde(*veredictos):
+        return [{"aid": f"t{i}", "veredicto": v} for i, v in enumerate(veredictos)]
+    perfecto, malo = responde("verdadero", "falso", "sin_informacion", "falso"), responde("falso", "falso", None, "verdadero")
+    assert len(T.con_las_tres(afirmaciones)) == 3
+    assert T.acierto(perfecto, T.con_las_tres(afirmaciones))[0] == 1 and T.acierto(perfecto, afirmaciones)[0] == 0.75
+    assert T.f1_macro(perfecto, T.con_las_tres(afirmaciones)) == 1
+    assert T.orden({"a": malo, "b": perfecto, "c": malo}, T.con_las_tres(afirmaciones)) == [("b",), ("a", "c")]
+    sistemas = {"final": perfecto, "bm25": malo}
+    texto = T.informe(sistemas, sistemas, afirmaciones, T.con_las_tres(afirmaciones))
+    assert "Tope posible con las cuatro etiquetas: 0,750" in texto and "Mismo orden: sí" in texto
+    assert "| Híbrida + LLM (el sistema) | depende | 0 | 1 | 0 | 0 |" in texto

@@ -1,7 +1,7 @@
 # Conjunto de test: cómo se ha hecho
 
-**Estado (27 de diciembre de 2026):** cerrado, con 48 afirmaciones (`data/afirmaciones_test.jsonl`). Todavía no se
-ha evaluado ningún sistema con él.
+**Estado (27 de diciembre de 2026):** cerrado, con 48 afirmaciones (`data/afirmaciones_test.jsonl`). Cómo se
+evalúa y qué da está en [`resultado_final.md`](resultado_final.md).
 
 Las 250 afirmaciones de `data/afirmaciones.jsonl` son de **ajuste**: con ellas se han elegido el modelo,
 el prompt y las variantes. Sus cifras son optimistas y no sirven como resultado final. El test es
@@ -120,8 +120,7 @@ o `tres_revisores` (no la revisó nadie a mano).
 | Contra el veredicto propuesto | 4 de 13 |
 
 **Es un acuerdo bajo.** En la muestra se concentra en «depende»: coinciden en 3 de 9, y en 8 de 11 de las
-demás. En esos casos los fragmentos parecen dar dos versiones y la persona eligió otra etiqueta, pero no se ha
-comprobado quién acierta: no hubo una segunda revisión ni otra persona que desempatara.
+demás. No se sabe a qué se debe: no hubo una segunda revisión ni otra persona que desempatara.
 
 **Qué se hizo.** Lo previsto era que en las 62 mandara la persona. Al ver el acuerdo, y antes de evaluar ningún
 sistema, se cambió la regla: **si la persona y la mayoría no coinciden, la afirmación no entra en el test**.
@@ -154,9 +153,11 @@ errores o faltan afirmaciones para el reparto, no crea el test. Una vez creado, 
 
 ## Limitaciones
 
-- **33 de las 48 etiquetas las deciden solo modelos**, los tres de la misma empresa, y el acuerdo con la persona
-  en la muestra fue del 55 %. Parte de esas etiquetas puede estar mal, sobre todo en «depende». Conviene dar
-  también el resultado en las 15 en que coinciden, aunque sean muy pocas.
+- **Las etiquetas son aproximadas.** Una persona hizo una revisión rápida de 62 de las 120, y en las 20 de muestra
+  coincidió con los revisores automáticos en solo 11. No se sabe si fallaron los revisores automáticos o la revisión
+  rápida. Los revisores acertaron 22, 21 y 24 de 24 afirmaciones con respuesta conocida, pero eso son casos
+  conocidos: no prueba que las etiquetas del test estén bien.
+- **33 de las 48 etiquetas las deciden solo modelos**, los tres de la misma empresa.
 - **48 afirmaciones son pocas:** con 6 por etiqueta e idioma, un fallo mueve ese grupo 17 puntos. Solo se
   podrán defender diferencias grandes.
 - **Quitar las discutidas hace el test más fácil:** suelen ser las ambiguas, así que las cifras pueden ser
@@ -166,5 +167,6 @@ errores o faltan afirmaciones para el reparto, no crea el test. Una vez creado, 
   un fragmento, la etiqueta estará mal, y ni los revisores ni la persona lo notarían, porque solo leen tres.
 - **Falsas y «depende» son poco variadas:** las primeras cambian siempre un personaje, y las segundas tratan
   solo de parentesco y muertes.
-- **El sistema aún no puede responder «depende».** Antes de evaluar hay que decidir cómo se cuentan esas 12.
+- **El sistema aún no puede responder «depende».** Por eso el resultado principal
+  usa las otras tres etiquetas (36 afirmaciones); se decidió antes de evaluar.
 - **No se puede regenerar igual:** el servidor del LLM no siempre da la misma respuesta.
