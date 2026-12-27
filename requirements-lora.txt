@@ -1,0 +1,5 @@
+# Solo para entrenar y usar el clasificador LoRA (docs/lora.md). Necesita una GPU NVIDIA.
+-r requirements.txt
+accelerate
+bitsandbytes
+peft

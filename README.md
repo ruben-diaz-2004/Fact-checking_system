@@ -183,6 +183,7 @@ src/factcheck/
   llm/            cliente del LLM, con caché y reintentos
   verificacion/   prompt, veredicto, comprobaciones y presentación
   evaluacion/     métricas, conjuntos, juez y comparación con lo publicado
+  postura/        clasificador LoRA: datos, entrenamiento y evaluación (aparte del verificador)
   interfaz/       terminal y API
 tests/        pruebas automáticas
 data/         etiquetas y conjuntos revisados a mano, y resultados (sin textos de las fuentes)
@@ -196,6 +197,7 @@ referencia/   notebooks de clase
 - [`docs/comparacion.md`](docs/comparacion.md): LLM sin RAG, BM25, híbrida y preguntas.
 - [`docs/resultado_final.md`](docs/resultado_final.md): resultado con el test y qué se puede concluir.
 - [`docs/analisis_previo.md`](docs/analisis_previo.md): en qué falla el sistema, autoría de los fragmentos y propuesta de LoRA.
+- [`docs/lora.md`](docs/lora.md): extensión LoRA (¿el fragmento apoya, contradice o no dice nada?). Código y plan de evaluación; aún sin entrenar.
 - [`docs/conjunto_test.md`](docs/conjunto_test.md) y [`docs/viabilidad_test.md`](docs/viabilidad_test.md): cómo se hace el test, y qué dan FEVER y Wikidata.
 - [`MILESTONE_1.md`](MILESTONE_1.md), [`MILESTONE_2.md`](MILESTONE_2.md), `notebooks/hito1.ipynb` y `notebooks/hito2.ipynb`: lo entregado en los hitos. Se conservan como historial; los notebooks usan los scripts antiguos, que están en la rama `desarrollo`.
 

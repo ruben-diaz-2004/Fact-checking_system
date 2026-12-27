@@ -310,6 +310,45 @@ def conjuntos_test_construye(config, args):
     return 0
 
 
+# --- Clasificador de postura (LoRA) --------------------------------------------------
+
+def postura_datos(config, args):
+    from factcheck.postura import prepara
+    if args.generados:
+        prepara.generados(config, _cliente(config), args.hilos)
+    else:
+        prepara.conjuntos(config.rutas)
+
+
+def postura_votos(config, args):
+    from factcheck.postura import prepara, reales
+    pares, resumen = reales.junta_votos(prepara.trabajo(config.rutas) / "revisores")
+    reales.guarda(pares, prepara.carpeta(config.rutas) / "reales.jsonl")
+    texto = json.dumps(resumen, ensure_ascii=False, indent=2)
+    (prepara.carpeta(config.rutas) / "acuerdo_revisores.json").write_text(texto + "\n", encoding="utf-8")
+    print(texto)
+
+
+def postura_entrena(config, args):
+    from factcheck.postura import entrena
+    entrena.entrena(config.rutas, args.base, args.nombre, args.solo_afirmacion, args.pasos)
+
+
+def postura_evalua(config, args):
+    from factcheck.postura import evalua
+    evalua.ejecuta(config, _cliente(config), args.sistema, args.conjuntos)
+
+
+def postura_tiempos(config, args):
+    from factcheck.postura import evalua
+    evalua.tiempos(config, args.sistema)
+
+
+def postura_informe(config, args):
+    from factcheck.postura import evalua
+    print(evalua.informe(config.rutas))
+
+
 # --- Órdenes -----------------------------------------------------------------------
 
 def _cliente(config):
@@ -401,6 +440,24 @@ def crea_parser():
     p.add_argument("hoja", help="la hoja revisada, .xlsx o .csv")
     p.add_argument("--por-grupo", type=int, default=9, help="de cada etiqueta e idioma (por defecto, 9: 72 en total)")
     p.add_argument("--rehacer", action="store_true", help="sustituye un test ya cerrado")
+
+    postura = grupo("postura", "clasificador de postura: ¿el fragmento apoya, contradice o no dice nada?")
+    p = orden(postura, "datos", postura_datos, "aparta el test y crea los pares automáticos y los lotes de los revisores")
+    p.add_argument("--generados", action="store_true", help="solo los pares de entrenamiento que escribe un LLM")
+    p.add_argument("--hilos", type=int, default=4)
+    orden(postura, "votos", postura_votos, "junta los votos de los tres revisores automáticos")
+    p = orden(postura, "entrena", postura_entrena, "entrena el adaptador LoRA (necesita GPU y requirements-lora.txt)")
+    p.add_argument("nombre", help="nombre del adaptador: data/processed/postura/<nombre>")
+    p.add_argument("--base", default="Qwen/Qwen3-1.7B")
+    p.add_argument("--solo-afirmacion", action="store_true", help="control: entrena sin ver el fragmento")
+    p.add_argument("--pasos", type=int, help="para antes: sirve para probar si cabe en memoria")
+    for nombre, funcion, ayuda in (("evalua", postura_evalua, "clasifica los conjuntos con un sistema"),
+                                   ("tiempos", postura_tiempos, "mide los segundos por par y por cinco fragmentos")):
+        p = orden(postura, nombre, funcion, ayuda)
+        p.add_argument("sistema", help="uno de evalua.SISTEMAS")
+        if nombre == "evalua":
+            p.add_argument("conjuntos", nargs="+", help="desarrollo, test, reales, vitaminc_desarrollo, vitaminc_test")
+    orden(postura, "informe", postura_informe, "tablas de resultados, sin llamar a ningún modelo")
     return parser
 
 
