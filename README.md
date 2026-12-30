@@ -232,8 +232,8 @@ notebooks/    uso.ipynb (cómo usar el paquete) y los notebooks entregados en lo
 referencia/   notebooks de clase
 ```
 
-- [`docs/informe/informe.tex`](docs/informe/informe.tex): informe final. Se compila con `xelatex -output-directory=docs/informe docs/informe/informe.tex`.
-- [`docs/presentacion/`](docs/presentacion/): borrador de la presentación, que se compila igual, y [guion de la demostración](docs/presentacion/guion_demo.md).
+- [`docs/informe/informe.pdf`](docs/informe/informe.pdf): informe final, de 2 páginas. Se compila con `xelatex -output-directory=docs/informe docs/informe/informe.tex`.
+- [`docs/presentacion/presentacion.pdf`](docs/presentacion/presentacion.pdf): borrador de la presentación, que se compila igual, y [guion de la demostración](docs/presentacion/guion_demo.md).
 - [`docs/arquitectura.md`](docs/arquitectura.md): módulos, decisiones y de dónde viene cada pieza.
 - [`docs/corpus.md`](docs/corpus.md): fuentes, limpieza, formato de los datos, queries y licencias.
 - [`docs/comparacion.md`](docs/comparacion.md): LLM sin RAG, BM25, híbrida y preguntas.
