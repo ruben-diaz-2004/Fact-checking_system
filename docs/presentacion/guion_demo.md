@@ -2,8 +2,8 @@
 
 Unos 4 minutos, en la diapositiva «Demostración: el mapa de pruebas». Todas las afirmaciones están en el banco.
 
-> **Sin ensayar.** Este guion se ha escrito sin pasar las afirmaciones por el sistema. La columna «Qué se busca» dice para qué se ha
-> elegido cada una, no lo que responde. Hay que ensayarlo una vez y cambiar las que no sirvan.
+> **Ensayado una vez**, con el servidor de la web y `qwen3:8b`, sin mirar la pantalla. La columna «Qué respondió» es lo que salió en ese ensayo.
+> Las afirmaciones se han elegido para enseñar cada caso: no dicen cuánto acierta el sistema.
 
 ## Antes de empezar
 
@@ -14,15 +14,20 @@ Unos 4 minutos, en la diapositiva «Demostración: el mapa de pruebas». Todas l
 
 ## Recorrido
 
-| Paso | Afirmación | Cómo encontrarla | Qué se busca | Qué contar |
+| Paso | Afirmación | Cómo encontrarla | Qué respondió | Qué contar |
 |---|---|---|---|---|
-| 1 | Balder murió por una rama de muérdago | Buscar «muérdago» | Una verdadera sencilla | Centro, cinco fragmentos, colores. Abrir el fragmento citado y enseñar la frase |
-| 2 | Hades is the son of Zeus | Buscar «Hades» | Una falsa | Las fuentes en contra, y que funciona en inglés |
-| 3 | Pegaso solo comía higos secos | Buscar «higos» | Un dato que no está en las fuentes | El sistema puede decir que no lo sabe |
-| 4 | Aphrodite is the daughter of Zeus and Dione | Buscar «Dione» | Fuentes que se contradicen | El aviso «Las fuentes no coinciden» y las dos columnas, si salen |
-| 5 | La que elija el público | Filtros, o «Una al azar» | Que no está preparado | Si falla, enseñar en qué fragmento se ha basado |
+| 1 | Balder murió por una rama de muérdago | Buscar «muérdago» | Verdadero. 1 fragmento a favor | Centro, cinco fragmentos, colores. Abrir el fragmento citado y enseñar la frase |
+| 2 | Hades is the son of Zeus | Buscar «Hades» | Falso. 4 en contra | Cita que es hijo de Crono y Rea. Funciona también en inglés |
+| 3 | Pegaso solo comía higos secos | Buscar «higos» | Sin información | El sistema puede decir que no lo sabe |
+| 4 | Baldr was killed by Hod with a sword | Buscar «Hod» | Verdadero, con 1 a favor y 3 en contra | El aviso «Las fuentes no coinciden» y las dos columnas. La frase que copia no habla de una espada: elige una versión y no avisa |
+| 5 | La que elija el público | Filtros, o «Una al azar» | No se sabe | Si falla, enseñar en qué fragmento se ha basado |
 
-**De reserva:** «Loki is the mother of Sleipnir», «Eneas mató a Turno», «Baldr was killed by Hod with a sword».
+**De reserva**
+
+- «Eneas mató a Turno»: verdadero, con 1 a favor.
+- «Loki is the mother of Sleipnir»: **falso, y es un fallo útil para explicar.** Copia la frase que cuenta que Loki parió a Sleipnir y aun así
+  dice «falso». Salieron 2 a favor y 2 en contra.
+- «Aphrodite is the daughter of Zeus and Dione»: verdadero, con 5 a favor. No sirve para enseñar versiones distintas: no salió la de la espuma.
 
 ## Qué decir si algo sale mal
 
