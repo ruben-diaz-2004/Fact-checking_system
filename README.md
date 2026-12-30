@@ -69,6 +69,20 @@ curl -X POST http://127.0.0.1:8000/verificar -H "Content-Type: application/json"
 
 La API no tiene usuarios ni contraseña y solo escucha en el propio ordenador. En `/docs` está su documentación interactiva.
 
+### Mapa de pruebas (demostración)
+
+```bash
+factcheck mapa          # y abrir http://127.0.0.1:8000
+```
+
+En el centro, la afirmación y el veredicto de `qwen3:8b`. Alrededor, los cinco fragmentos que ha leído: más cerca, mejor puesto en la búsqueda. Al pulsar uno salen su texto y su fuente.
+
+- **El color lo pone el LoRA** (apoya, contradice o no dice nada) y no cambia el veredicto. Si no coinciden, se avisa y se enseñan los dos.
+- **Si hay fragmentos a favor y en contra**, debajo sale la frase de cada versión. La frase es la más parecida a la afirmación según e5, copiada tal cual.
+- **Autor antiguo:** solo se da si el fragmento es de un texto antiguo, o si esa frase nombra a un autor o una obra. Si no, pone «sin fuente antigua identificada».
+- **Necesita** `pip install -r requirements-lora.txt`, una GPU NVIDIA y el adaptador en `data/processed/postura/lora/`. Sin el adaptador, los fragmentos salen sin color.
+- **Internet:** la búsqueda y el LoRA son locales, pero `qwen3:8b` está en el servidor de la universidad. Sin conexión solo hay veredicto para las afirmaciones ya consultadas, que quedan en la caché.
+
 **Configuración.** Todo lo ajustable está en [`configs/final.yaml`](configs/final.yaml): método de búsqueda, número de fragmentos, modelo, prompt y servidor. Para probar otra variante, se copia el archivo y se usa `factcheck --config configs/otra.yaml ...`.
 
 ## Resultados
@@ -184,7 +198,7 @@ src/factcheck/
   verificacion/   prompt, veredicto, comprobaciones y presentación
   evaluacion/     métricas, conjuntos, juez y comparación con lo publicado
   postura/        clasificador LoRA: datos, entrenamiento y evaluación (aparte del verificador)
-  interfaz/       terminal y API
+  interfaz/       terminal, API y mapa de pruebas
 tests/        pruebas automáticas
 data/         etiquetas y conjuntos revisados a mano, y resultados (sin textos de las fuentes)
 docs/         arquitectura, corpus y resultados

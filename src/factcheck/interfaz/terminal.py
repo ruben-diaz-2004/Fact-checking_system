@@ -48,6 +48,23 @@ def api(config, args):
     uvicorn.run(crea_app(crea_verificador(config)), host=args.host, port=args.puerto)
 
 
+def mapa(config, args):
+    import os
+    # Los modelos ya están en el disco: así no se consulta Hugging Face al cargarlos. Antes de importar nada suyo
+    os.environ.setdefault("HF_HUB_OFFLINE", "1")
+    if config.recuperacion.metodo != "hibrida" or config.verificacion.preguntas:
+        raise ErrorConfig("El mapa enseña el sistema final: búsqueda híbrida y sin preguntas generadas.")
+    import uvicorn
+    from factcheck.interfaz.api import crea_app
+    from factcheck.interfaz.mapa import crea_mapa
+    from factcheck.verificacion import crea_verificador
+    print("Cargando el corpus y los modelos...", flush=True)
+    verificador = crea_verificador(config)
+    app = crea_app(verificador, crea_mapa(config, verificador))
+    print(f"\n  Mapa de pruebas listo: http://{args.host}:{args.puerto}\n  Para cerrarlo, Ctrl+C\n", flush=True)
+    uvicorn.run(app, host=args.host, port=args.puerto, log_level="warning")
+
+
 # --- Construir el corpus -----------------------------------------------------------
 
 def corpus_descarga(config, args):
@@ -383,9 +400,11 @@ def crea_parser():
     p.add_argument("consulta")
     p.add_argument("-n", type=int, default=5, help="cuántos fragmentos (por defecto, 5)")
 
-    p = orden(ordenes, "api", api, "arranca la API HTTP")
-    p.add_argument("--host", default="127.0.0.1")
-    p.add_argument("--puerto", type=int, default=8000)
+    for nombre, funcion, ayuda in (("api", api, "arranca la API HTTP"),
+                                   ("mapa", mapa, "arranca el mapa de pruebas, la pantalla de demostración (necesita GPU)")):
+        p = orden(ordenes, nombre, funcion, ayuda)
+        p.add_argument("--host", default="127.0.0.1")
+        p.add_argument("--puerto", type=int, default=8000)
 
     p = orden(ordenes, "indexa", indexa, "calcula los embeddings y los guarda en Chroma")
     p.add_argument("--modelo", default="e5", help="modelo de la sección 'embeddings' (por defecto, e5)")

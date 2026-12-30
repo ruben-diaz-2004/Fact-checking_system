@@ -5,16 +5,25 @@ API HTTP mínima, pensada para que la use una web.
     POST /verificar    {"afirmacion": "..."}  ->  lo mismo que factcheck verifica --json
 
 Documentación interactiva en /docs. Se arranca con: factcheck api
+
+Con el mapa de pruebas (factcheck mapa) hay además:
+
+    GET  /             la pantalla
+    POST /fragmentos   {"afirmacion": "..."}  ->  los fragmentos, con la postura que les da el LoRA
 """
 
+from pathlib import Path
 from threading import Lock
 
 from fastapi import FastAPI, HTTPException
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
 from factcheck import __version__
 from factcheck.llm import ErrorLLM
 from factcheck.verificacion import para_usuario
+
+WEB = Path(__file__).parent / "web"
 
 
 class Peticion(BaseModel):
@@ -22,7 +31,7 @@ class Peticion(BaseModel):
     afirmacion: str = Field(min_length=1, max_length=1000)
 
 
-def crea_app(verificador):
+def crea_app(verificador, mapa=None):
     app = FastAPI(title="Fact-checking de mitología", version=__version__)
     turno = Lock()      # las peticiones se atienden de una en una: los modelos no están pensados para varios hilos
 
@@ -37,5 +46,13 @@ def crea_app(verificador):
                 return para_usuario(verificador.verifica(peticion.afirmacion))
         except ErrorLLM as e:
             raise HTTPException(status_code=503, detail=str(e)) from e
+
+    if mapa is not None:
+        @app.post("/fragmentos")
+        def fragmentos(peticion: Peticion):
+            with turno:
+                return mapa.fragmentos(peticion.afirmacion)
+
+        app.mount("/", StaticFiles(directory=WEB, html=True))       # al final: recoge todo lo que no es una ruta
 
     return app

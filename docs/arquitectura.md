@@ -33,7 +33,7 @@ de ninguno de ellos.
 | `llm` | Único cliente del LLM: caché en disco, reintentos y errores claros |
 | `verificacion` | Prompt, idioma, lectura de la respuesta, regla de la prueba y texto para el usuario |
 | `evaluacion` | Métricas, conjuntos de evaluación, juez y comparación con lo publicado |
-| `interfaz` | Programa de terminal (`factcheck`) y API HTTP |
+| `interfaz` | Programa de terminal (`factcheck`), API HTTP y mapa de pruebas, que usa `postura` solo para colorear |
 
 ## Decisiones
 
@@ -91,4 +91,3 @@ conjunto de test ([`conjunto_test.md`](conjunto_test.md)) y su evaluación ([`re
 | Comprobar las citas por código | Un paso en `verificacion`, después de leer la respuesta |
 | Postura por fragmento y «depende de la fuente» | Un clasificador en `verificacion` que recibe afirmación y fragmento |
 | Modelado de tópicos | `evaluacion`, a partir de los vectores guardados en Chroma |
-| Web | Cliente de la API |

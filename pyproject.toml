@@ -28,6 +28,9 @@ factcheck = "factcheck.interfaz.terminal:main"
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+factcheck = ["interfaz/web/*"]
+
 [tool.setuptools.dynamic]
 version = { attr = "factcheck.__version__" }
 

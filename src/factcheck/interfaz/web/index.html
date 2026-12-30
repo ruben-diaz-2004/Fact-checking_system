@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mapa de pruebas</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="mapa.css">
+</head>
+<body>
+<header>
+  <h1>Mapa de pruebas</h1>
+  <form id="formulario">
+    <input id="afirmacion" maxlength="1000" autocomplete="off" required
+           aria-label="Afirmación" placeholder="Escribe una afirmación sobre mitología, en español o en inglés">
+    <button type="submit">Comprobar</button>
+  </form>
+  <div id="ejemplos" aria-label="Ejemplos"></div>
+</header>
+
+<main>
+  <div id="marco">
+    <div id="escena">
+      <svg id="dibujo" viewBox="0 0 1240 620" aria-hidden="true"></svg>
+      <section id="centro" aria-live="polite">
+        <p id="texto-afirmacion">Escribe una afirmación</p>
+        <p id="veredicto" hidden></p>
+        <p id="estado">y mira qué dicen las fuentes</p>
+      </section>
+      <div id="nodos"></div>
+    </div>
+    <a id="aviso-versiones" href="#versiones" hidden>Las fuentes no coinciden. Ver cada versión ↓</a>
+  </div>
+
+  <div id="pie">
+    <ul id="leyenda">
+      <li class="apoya"><i>✓</i>Apoya</li>
+      <li class="contradice"><i>✕</i>Contradice</li>
+      <li class="no_dice_nada"><i>–</i>No dice nada</li>
+      <li class="distancia">Más cerca del centro = mejor puesto en la búsqueda</li>
+    </ul>
+    <p id="tiempos"></p>
+  </div>
+
+  <section id="respuesta" hidden>
+    <h2>Lo que responde qwen3:8b</h2>
+    <p id="explicacion"></p>
+    <blockquote id="prueba"></blockquote>
+    <p id="discrepancia"></p>
+  </section>
+
+  <section id="versiones" hidden>
+    <h2>Las fuentes no coinciden</h2>
+    <p class="nota">El reparto lo hace el LoRA, que se puede equivocar: lee las frases.</p>
+    <div class="columnas">
+      <div class="apoya"><h3><i>✓</i>Apoyan la afirmación</h3><div id="a-favor"></div></div>
+      <div class="contradice"><h3><i>✕</i>La contradicen</h3><div id="en-contra"></div></div>
+    </div>
+  </section>
+</main>
+
+<aside id="ficha" hidden tabindex="-1" aria-label="Fragmento">
+  <button id="cerrar" aria-label="Cerrar">✕</button>
+  <p id="ficha-postura"></p>
+  <h2 id="ficha-titulo"></h2>
+  <p id="ficha-fuente"></p>
+  <p id="ficha-antigua"></p>
+  <p id="ficha-claves"></p>
+  <div id="ficha-texto"></div>
+  <a id="ficha-enlace" target="_blank" rel="noreferrer">Abrir la fuente original (necesita internet)</a>
+</aside>
+
+<script src="mapa.js"></script>
+</body>
+</html>
