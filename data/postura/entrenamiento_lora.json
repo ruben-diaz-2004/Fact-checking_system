@@ -1,0 +1,53 @@
+{
+  "base": "Qwen/Qwen3-1.7B",
+  "solo_afirmacion": false,
+  "pares": 3314,
+  "pasos": 416,
+  "epocas": 2,
+  "lote": 16,
+  "tasa": 0.0002,
+  "lora": {
+    "r": 16,
+    "lora_alpha": 32,
+    "lora_dropout": 0.05,
+    "bias": "none",
+    "task_type": "CAUSAL_LM",
+    "target_modules": [
+      "q_proj",
+      "k_proj",
+      "v_proj",
+      "o_proj"
+    ]
+  },
+  "mejor_f1_desarrollo": 0.7768,
+  "historia": [
+    {
+      "paso": 104,
+      "perdida": 1.0644,
+      "desarrollo": 0.696,
+      "vitaminc_desarrollo": 0.7222
+    },
+    {
+      "paso": 208,
+      "perdida": 0.1842,
+      "desarrollo": 0.7474,
+      "vitaminc_desarrollo": 0.6954
+    },
+    {
+      "paso": 312,
+      "perdida": 0.275,
+      "desarrollo": 0.8091,
+      "vitaminc_desarrollo": 0.7445
+    },
+    {
+      "paso": 416,
+      "perdida": 0.1181,
+      "desarrollo": 0.8166,
+      "vitaminc_desarrollo": 0.7298
+    }
+  ],
+  "iguales_al_recargar": 1.0,
+  "minutos": 84.1,
+  "segundos_por_paso": 11.63,
+  "memoria_maxima_mib": 3714
+}

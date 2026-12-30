@@ -1,0 +1,7 @@
+{
+  "sistema": "lora",
+  "pares": 40,
+  "un_par_mediana": 0.197,
+  "un_par_p95": 0.289,
+  "cinco_mediana": 0.776
+}

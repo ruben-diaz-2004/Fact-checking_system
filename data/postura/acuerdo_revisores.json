@@ -1,0 +1,35 @@
+{
+  "modelos": {
+    "literal": "claude-haiku-5-5",
+    "refutador": "claude-opus-5-6",
+    "detalle": "claude-sonnet-5-6"
+  },
+  "pares": 192,
+  "unanimes": 173,
+  "dos_de_tres": 19,
+  "sin_mayoria": 0,
+  "posturas": {
+    "no_dice_nada": 107,
+    "apoya": 41,
+    "contradice": 44
+  },
+  "acuerdo_dos_a_dos": {
+    "literal-refutador": 0.932,
+    "literal-detalle": 0.901,
+    "refutador-detalle": 0.969
+  },
+  "controles": {
+    "literal": {
+      "aciertos": 30,
+      "total": 30
+    },
+    "refutador": {
+      "aciertos": 29,
+      "total": 30
+    },
+    "detalle": {
+      "aciertos": 30,
+      "total": 30
+    }
+  }
+}
