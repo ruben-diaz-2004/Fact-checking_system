@@ -1,0 +1,114 @@
+% Informe final, 2 páginas como máximo. Se compila con: xelatex -output-directory=docs/informe docs/informe/informe.tex
+% Todas las cifras salen de docs/resultado_final.md, docs/resultados.md, docs/temas.md, docs/conjunto_test.md y docs/lora.md
+\documentclass[10pt,a4paper]{article}
+\usepackage[margin=1.8cm,top=1.5cm,bottom=1.5cm]{geometry}
+\usepackage{fontspec}
+\usepackage{booktabs,array,xcolor,enumitem,titlesec}
+\usepackage[hidelinks]{hyperref}
+\setlength{\parindent}{0pt}\setlength{\parskip}{3pt}
+\setlist{nosep,leftmargin=1.3em}
+\titleformat{\section}{\large\bfseries}{\thesection.}{0.4em}{}
+\titlespacing*{\section}{0pt}{7pt}{2pt}
+\renewcommand{\arraystretch}{1.03}
+\newcommand{\ic}[1]{{\footnotesize\color{black!65}[#1]}}
+\pagestyle{empty}
+\begin{document}
+{\LARGE\bfseries Fact-checking de mitología griega, romana y nórdica con RAG}\\[2pt]
+{\color{black!65}Proyecto final de Procesamiento del Lenguaje Natural · Máster en IA Aplicada, UC3M}
+
+\section{Qué hace}
+El sistema recibe una afirmación en español o en inglés y responde \emph{verdadero}, \emph{falso} o \emph{sin información}, con una
+explicación y las fuentes. Solo usa un corpus propio de 5.035 textos (Wikipedia, World History Encyclopedia, textos clásicos y subtítulos de
+YouTube), partido en 19.792 fragmentos.
+\begin{enumerate}
+\item \textbf{Búsqueda híbrida.} BM25 y \emph{embeddings} multilingües (e5) buscan por separado y sus listas se funden con RRF. Quedan 5 fragmentos.
+\item \textbf{LLM.} \texttt{qwen3:8b} copia la frase que prueba el dato, da el veredicto, lo explica y cita los fragmentos.
+\item \textbf{Regla de la prueba.} Si no hay frase de prueba, no hay veredicto: responde \emph{sin información}.
+\end{enumerate}
+
+\section{Cómo se ha evaluado}
+\textbf{Ajuste:} 250 afirmaciones revisadas a mano. Con ellas se eligieron el modelo, el prompt y las variantes, así que sus cifras son optimistas.
+\textbf{Test:} 48 afirmaciones cerradas antes de evaluar, 12 por etiqueta, con una sola pasada por sistema. El resultado principal usa las 36 con
+las tres etiquetas que el sistema puede dar; las otras 12 son \emph{depende de la fuente}.
+
+\textbf{Las etiquetas del test son aproximadas.} Votaron a ciegas tres revisores automáticos y una sola persona hizo una \textbf{revisión manual
+rápida} de 62 de las 120 candidatas. En la muestra al azar \textbf{el acuerdo fue bajo}: coincidieron en 11 de 20 (55\,\%, IC 95\,\% de 34 a 74\,\%).
+Se excluyeron las discutidas, y 33 de las 48 etiquetas finales las decidieron solo los revisores automáticos.
+
+\section{Resultados}
+\textbf{Veredictos} (acierto, con su intervalo del 95\,\% entre corchetes):
+
+\begin{tabular}{@{}lllll@{}}
+\toprule
+Sistema & \textbf{Test, 3 etiquetas (36)} & F1 macro & Test, 4 etiquetas (48) & Ajuste (250)\\
+\midrule
+\textbf{Híbrida + LLM (el sistema)} & \textbf{0,806} \ic{0,667; 0,917} & 0,807 & 0,604 & 0,800 \ic{0,752; 0,848}\\
+BM25 + LLM & 0,778 \ic{0,639; 0,917} & 0,776 & 0,583 & 0,744 \ic{0,688; 0,796}\\
+LLM sin RAG & 0,528 \ic{0,361; 0,694} & 0,501 & 0,396 & 0,412 \ic{0,352; 0,472}\\
+Híbrida + preguntas (sin activar) & 0,806 \ic{0,667; 0,917} & 0,803 & 0,604 & 0,832 \ic{0,784; 0,876}\\
+\bottomrule
+\end{tabular}
+
+Con cuatro etiquetas el tope es 0,750, porque ningún sistema puede responder \emph{depende}. En esas 12, el nuestro elige una sola versión en 9.
+
+\textbf{Búsqueda} (84 consultas revisadas a mano): la híbrida obtiene un Recall@5 de 0,845 y un MRR@10 de 0,729, frente a 0,810 y 0,645 de BM25.
+
+\textbf{Clasificador LoRA} (extensión): un Qwen3-1.7B ajustado dice si un fragmento apoya, contradice o no dice nada. En los 192 pares reales sube de
+0,255 a 0,800 de F1 macro, pero \texttt{qwen3:8b} llega a 0,868. Es más rápido: 0,776 segundos por cinco fragmentos frente a 10,261, aunque en equipos
+distintos. En la web solo colorea los fragmentos y no cambia el veredicto.
+
+\newpage
+\section{En qué temas falla más}
+Afirmaciones de ajuste, configuración final: 50 fallos de 250. El tema lo asignan reglas de palabras que nadie ha revisado a mano.
+
+\begin{tabular}{@{}lrrll@{}}
+\toprule
+Tema & Afirmaciones & Fallos & \% de fallos \ic{IC 95\,\%} & Proporción\\
+\midrule
+Muertes & 27 & 10 & 37 \ic{16; 56} & \textcolor{blue!55!black}{\rule{37mm}{2mm}}\\
+Dioses: funciones y rasgos & 20 & 7 & 35 \ic{14; 63} & \textcolor{blue!55!black}{\rule{35mm}{2mm}}\\
+Lugares y viajes & 27 & 8 & 30 \ic{15; 44} & \textcolor{blue!55!black}{\rule{30mm}{2mm}}\\
+Textos, nombres y palabras & 24 & 5 & 21 \ic{5; 35} & \textcolor{blue!55!black}{\rule{21mm}{2mm}}\\
+Parentescos y parejas & 33 & 5 & 15 \ic{3; 26} & \textcolor{blue!55!black}{\rule{15mm}{2mm}}\\
+Culto, arte y arqueología & 31 & 4 & 13 \ic{3; 23} & \textcolor{blue!55!black}{\rule{13mm}{2mm}}\\
+Objetos & 27 & 3 & 11 \ic{0; 26} & \textcolor{blue!55!black}{\rule{11mm}{2mm}}\\
+Combates y pruebas * & 11 & 0 & 0 & \\
+Transformaciones * & 6 & 0 & 0 & \\
+Otros episodios & 44 & 8 & 18 \ic{7; 31} & \textcolor{blue!55!black}{\rule{18mm}{2mm}}\\
+\midrule
+\textbf{Todas} & \textbf{250} & \textbf{50} & \textbf{20} & \textcolor{black!55}{\rule{20mm}{2mm}}\\
+\bottomrule
+\end{tabular}
+
+{\footnotesize * Menos de 10 afirmaciones independientes: que no haya fallos no significa que el sistema no falle ahí.}
+
+\textbf{Es orientativo.} Los intervalos de los tres temas con más fallos incluyen el 20\,\% del total, así que no está demostrado que sean más difíciles.
+Leyendo los 50 fallos (una sola lectura, hecha por el asistente), los motivos más comunes son dos: el modelo encuentra la frase correcta y pasa por alto
+un detalle cambiado (17), o la búsqueda no trae el documento necesario (13, de ellos 9 en español).
+
+\section{Conclusiones}
+\begin{itemize}
+\item \textbf{Buscar en las fuentes ayuda.} El sistema supera al mismo LLM sin RAG en el test: 0,806 frente a 0,528. Es la única diferencia entre
+sistemas que supera el ruido, y también aparece en el ajuste. Parte de la ventaja viene de \emph{sin información}, que se define respecto a nuestro corpus.
+\item \textbf{No está demostrado que la búsqueda híbrida mejore los veredictos de BM25:} en el test acierta una afirmación más de 36.
+\item \textbf{Las preguntas de búsqueda no han demostrado mejora} (corrigen 3 y estropean 3 en el test), y por eso no están activadas.
+\item \textbf{El LoRA mejora mucho al modelo pequeño, pero no supera a} \texttt{qwen3:8b}. Su ventaja es la velocidad.
+\end{itemize}
+
+\section{Limitaciones}
+\begin{itemize}
+\item \textbf{Etiquetas del test aproximadas:} revisión manual rápida, de una sola persona y con acuerdo bajo. Los intervalos no recogen este error.
+Quitar las discutidas puede haber hecho el test más fácil.
+\item \textbf{Test pequeño:} con 36 afirmaciones, cada una vale 2,8 puntos. Solo se pueden defender diferencias grandes.
+\item \textbf{Español:} el corpus está en inglés y el acierto baja. En el ajuste, 0,845 en inglés y 0,620 en español.
+\item \textbf{Versiones distintas de un mito:} el sistema no puede responder \emph{depende} y suele elegir una versión sin avisar. La web enseña los
+fragmentos enfrentados, pero ese reparto lo hace el LoRA, que también se equivoca.
+\item \textbf{Las pruebas no siempre son literales:} en la evaluación del Hito 2, el 71\,\% de las frases de prueba era copia exacta del fragmento.
+\item \textbf{Respuestas variables:} entre dos pasadas del mismo sistema cambian de 7 a 13 veredictos de 250.
+\item \textbf{Reproducir el corpus:} los textos no se pueden publicar por derechos de autor, y World History Encyclopedia ya no permite descargarlos.
+\end{itemize}
+
+\section{Uso de IA generativa}
+\texttt{qwen3:8b} da los veredictos. \texttt{llama3.1:8b} y \texttt{gemma3:4b} propusieron afirmaciones, y tres modelos de Claude votaron las del
+test. Claude ayudó además a escribir el código, la documentación y este informe.
+\end{document}

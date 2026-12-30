@@ -1,0 +1,262 @@
+mitologia;tema;idioma;dificultad;pensada_como;afirmacion
+griega;dioses;es;facil;verdadera;Poseidón es el dios del mar
+griega;dioses;en;facil;verdadera;Athena is the goddess of wisdom
+griega;dioses;es;facil;falsa;Hades es el dios del sol
+griega;dioses;en;facil;falsa;Ares is the god of music and poetry
+griega;dioses;es;facil;verdadera;Hermes es el mensajero de los dioses
+griega;dioses;en;dificil;verdadera;Hestia is the goddess of the hearth
+griega;dioses;es;dificil;verdadera;Hefesto es el dios de la fragua y cojea
+griega;dioses;en;dificil;falsa;Demeter is the goddess of the hunt
+griega;dioses;es;dificil;falsa;Artemisa pidió a Zeus poder casarse con un mortal
+griega;dioses;en;dificil;verdadera;Dionysus was sewn into the thigh of Zeus
+griega;dioses;es;dificil;verdadera;Prometeo robó el fuego a los dioses para dárselo a los hombres
+griega;dioses;en;facil;falsa;Zeus ruled the underworld and Hades ruled the sky
+griega;dioses;es;dificil;sin_pruebas;Atenea aprendió a tocar el arpa con un maestro egipcio
+griega;dioses;en;facil;sin_pruebas;Hermes was afraid of spiders
+griega;dioses;es;dificil;sin_pruebas;Apolo escribió un tratado de cocina en Delos
+griega;dioses;en;dificil;fuentes_distintas;Aphrodite was born from the foam of the sea
+griega;dioses;es;dificil;fuentes_distintas;Zeus nació en una cueva del monte Dicte
+griega;dioses;en;dificil;fuentes_distintas;Hera threw Hephaestus from Olympus because he was lame
+griega;dioses;es;dificil;fuentes_distintas;Tiresias se quedó ciego porque vio a Atenea desnuda
+griega;heroes;es;facil;verdadera;Teseo mató al Minotauro
+griega;heroes;en;facil;verdadera;Jason led the Argonauts in search of the Golden Fleece
+griega;heroes;es;facil;falsa;Aquiles mató al Minotauro
+griega;heroes;en;facil;falsa;Perseus blinded the Cyclops Polyphemus
+griega;heroes;es;facil;verdadera;Edipo resolvió el enigma de la Esfinge
+griega;heroes;en;dificil;verdadera;Heracles held up the sky while Atlas fetched the golden apples
+griega;heroes;es;dificil;verdadera;Belerofonte derrotó a la Quimera montado en Pegaso
+griega;heroes;en;dificil;verdadera;Ariadne gave Theseus a thread to find his way out of the labyrinth
+griega;heroes;es;dificil;falsa;Heracles limpió los establos de Augías en siete días
+griega;heroes;en;dificil;falsa;Achilles killed Patroclus in single combat before the walls of Troy
+griega;heroes;es;dificil;falsa;Orfeo logró sacar a Eurídice del inframundo sin mirar atrás
+griega;heroes;en;dificil;verdadera;Atalanta was defeated in a footrace because of golden apples
+griega;heroes;es;dificil;verdadera;Aquiles se escondió en la corte de Licomedes vestido de mujer
+griega;heroes;en;dificil;sin_pruebas;Theseus learned to swim from a fisherman called Lykos
+griega;heroes;es;facil;sin_pruebas;El color favorito de Heracles era el verde
+griega;heroes;en;dificil;sin_pruebas;Odysseus kept a written diary of his voyage on papyrus
+griega;heroes;es;dificil;fuentes_distintas;Teseo abandonó a Ariadna en Naxos porque se lo ordenaron los dioses
+griega;heroes;en;dificil;fuentes_distintas;Helen of Troy never went to Troy, only a phantom did
+griega;heroes;es;dificil;fuentes_distintas;Ifigenia fue sacrificada en Áulide y murió en el altar
+griega;criaturas;es;facil;verdadera;Cerbero es el perro que guarda la entrada del inframundo
+griega;criaturas;en;facil;verdadera;Medusa turned people to stone with her gaze
+griega;criaturas;es;facil;falsa;Los cíclopes tenían tres ojos en la frente
+griega;criaturas;en;facil;falsa;The Minotaur had the head of a lion and the body of a fish
+griega;criaturas;es;dificil;verdadera;A la Hidra de Lerna le crecían dos cabezas por cada una que le cortaban
+griega;criaturas;en;dificil;verdadera;The Chimera was part lion, part goat and part serpent
+griega;criaturas;es;dificil;falsa;Pegaso nació de la sangre del Minotauro
+griega;criaturas;en;dificil;falsa;Argus Panoptes was a giant with a single eye
+griega;criaturas;es;dificil;verdadera;El centauro Quirón fue maestro de Aquiles
+griega;criaturas;en;dificil;verdadera;The Harpies tormented Phineus by stealing his food
+griega;criaturas;es;facil;sin_pruebas;Pegaso solo comía higos secos
+griega;criaturas;en;dificil;sin_pruebas;The Nemean lion slept exactly nine hours every night
+griega;criaturas;es;dificil;sin_pruebas;La Esfinge de Tebas tenía una hermana gemela llamada Calíope
+griega;criaturas;en;dificil;fuentes_distintas;Cerberus had fifty heads
+griega;criaturas;es;dificil;fuentes_distintas;Las sirenas eran dos
+griega;criaturas;en;dificil;fuentes_distintas;Scylla was turned into a monster by Circe
+griega;parentescos;es;facil;verdadera;Zeus es hijo de Crono y Rea
+griega;parentescos;en;facil;verdadera;Persephone is the daughter of Demeter
+griega;parentescos;es;facil;falsa;Atenea es hija de Poseidón
+griega;parentescos;en;facil;falsa;Hades is the son of Zeus
+griega;parentescos;es;dificil;verdadera;Telémaco es hijo de Odiseo y Penélope
+griega;parentescos;en;dificil;verdadera;Andromache was the wife of Hector
+griega;parentescos;es;dificil;verdadera;Apolo y Artemisa son hijos de Leto
+griega;parentescos;en;dificil;falsa;Achilles was the son of Thetis and Priam
+griega;parentescos;es;dificil;falsa;Antígona era hija de Agamenón y Clitemnestra
+griega;parentescos;en;dificil;falsa;Clytemnestra was the wife of Menelaus
+griega;parentescos;es;dificil;sin_pruebas;Medusa tuvo una nieta que fue sacerdotisa en Esparta
+griega;parentescos;en;dificil;sin_pruebas;Charon had a younger sister who wove sails
+griega;parentescos;es;dificil;fuentes_distintas;Eros es hijo de Afrodita y Ares
+griega;parentescos;en;dificil;fuentes_distintas;Aphrodite is the daughter of Zeus and Dione
+griega;parentescos;es;dificil;fuentes_distintas;Las Moiras son hijas de la Noche
+griega;parentescos;en;dificil;fuentes_distintas;Pan is the son of Hermes and Penelope
+griega;parentescos;es;dificil;fuentes_distintas;Hefesto es hijo de Zeus y Hera
+griega;parentescos;en;dificil;fuentes_distintas;Theseus was the son of Poseidon
+griega;parentescos;es;dificil;fuentes_distintas;Odiseo era hijo de Sísifo
+griega;muertes;es;facil;verdadera;Aquiles mató a Héctor
+griega;muertes;en;facil;verdadera;Icarus drowned after flying too close to the sun
+griega;muertes;es;facil;falsa;Héctor mató a Aquiles con una espada
+griega;muertes;en;dificil;verdadera;Agamemnon was murdered when he returned home from Troy
+griega;muertes;es;dificil;verdadera;Heracles murió por una túnica envenenada con la sangre de Neso
+griega;muertes;en;dificil;falsa;Patroclus was killed by Paris with an arrow
+griega;muertes;es;dificil;falsa;Áyax Telamonio murió ahogado al volver de Troya
+griega;muertes;en;dificil;verdadera;Actaeon was torn apart by his own dogs
+griega;muertes;es;dificil;verdadera;Jacinto murió golpeado por un disco que lanzó Apolo
+griega;muertes;en;facil;falsa;Medusa was killed by Odysseus
+griega;muertes;es;dificil;sin_pruebas;Penélope murió de una fiebre a los sesenta y tres años
+griega;muertes;en;dificil;sin_pruebas;Daedalus was buried with his favourite hammer
+griega;muertes;es;dificil;fuentes_distintas;Los hijos de Medea murieron a manos de su madre
+griega;muertes;en;dificil;fuentes_distintas;Orpheus was torn to pieces by Thracian women
+griega;muertes;es;dificil;fuentes_distintas;Odiseo murió a manos de su hijo Telégono
+griega;muertes;en;dificil;fuentes_distintas;Asclepius was struck by a thunderbolt for raising the dead for money
+griega;lugares;es;facil;verdadera;Los dioses griegos vivían en el monte Olimpo
+griega;lugares;en;facil;verdadera;Odysseus was the king of Ithaca
+griega;lugares;es;facil;falsa;El laberinto del Minotauro estaba en Atenas
+griega;lugares;en;facil;falsa;The oracle of Apollo at Delphi was on the island of Crete
+griega;lugares;es;dificil;verdadera;Odiseo pasó siete años en la isla de Calipso
+griega;lugares;en;dificil;verdadera;The Argonauts sailed to Colchis
+griega;lugares;es;dificil;falsa;Circe vivía en la isla de Ítaca
+griega;lugares;en;dificil;falsa;Odysseus reached home only two years after the fall of Troy
+griega;lugares;es;dificil;verdadera;Caronte cruza a los muertos en su barca
+griega;lugares;en;dificil;verdadera;Leto gave birth to Apollo on the island of Delos
+griega;lugares;es;dificil;sin_pruebas;Los argonautas hicieron escala en la península ibérica para comprar aceite
+griega;lugares;en;dificil;sin_pruebas;The palace of Hades had exactly forty windows
+griega;lugares;es;dificil;fuentes_distintas;Los argonautas volvieron a casa navegando por el río Danubio
+griega;lugares;en;dificil;fuentes_distintas;The Cyclopes worked in a forge under Mount Etna
+griega;objetos;es;facil;verdadera;Los griegos entraron en Troya escondidos en un caballo de madera
+griega;objetos;en;facil;verdadera;Pandora opened a jar that released evils into the world
+griega;objetos;es;facil;falsa;El arma de Zeus es un tridente
+griega;objetos;en;dificil;verdadera;Hephaestus made a new shield for Achilles
+griega;objetos;es;dificil;verdadera;Paris entregó la manzana de oro a Afrodita
+griega;objetos;en;dificil;falsa;Hermes made the first lyre from the horns of a bull he stole from Ares
+griega;objetos;es;dificil;falsa;La égida era el casco que hacía invisible a Hades
+griega;objetos;en;dificil;sin_pruebas;The Golden Fleece weighed as much as three grown men
+griega;objetos;es;dificil;verdadera;La lira la inventó Hermes con el caparazón de una tortuga
+romana;dioses;es;facil;verdadera;Júpiter es el rey de los dioses romanos
+romana;dioses;en;facil;verdadera;Mars is the Roman god of war
+romana;dioses;es;facil;falsa;Neptuno es el dios romano del vino
+romana;dioses;en;facil;falsa;Venus is the Roman goddess of the hunt
+romana;dioses;es;facil;verdadera;Jano es un dios de dos caras
+romana;dioses;en;dificil;verdadera;Janus is the god of doorways and beginnings
+romana;dioses;es;dificil;verdadera;Las vestales mantenían encendido el fuego sagrado de Vesta
+romana;dioses;en;dificil;verdadera;Faunus was identified with the Greek god Pan
+romana;dioses;es;dificil;falsa;Minerva era la diosa romana equivalente a Hera
+romana;dioses;en;dificil;falsa;Pomona was the Roman goddess of the sea
+romana;dioses;es;dificil;sin_pruebas;Vulcano cobraba tres monedas por cada espada que forjaba
+romana;dioses;en;facil;sin_pruebas;Jupiter disliked the taste of olives
+romana;dioses;es;dificil;verdadera;Saturno llegó al Lacio después de ser expulsado por Júpiter
+romana;dioses;en;dificil;fuentes_distintas;Quirinus was the deified Romulus
+romana;heroes;es;facil;verdadera;Eneas huyó de Troya con su padre a hombros
+romana;heroes;en;facil;verdadera;Romulus was the founder of Rome
+romana;heroes;es;facil;falsa;Eneas fue el primer emperador de Roma
+romana;heroes;en;dificil;verdadera;Horatius Cocles defended the bridge against the Etruscans
+romana;heroes;es;dificil;verdadera;Mucio Escévola puso la mano en el fuego ante Porsena
+romana;heroes;en;dificil;falsa;Numa Pompilius was the last king of Rome
+romana;heroes;es;dificil;falsa;Eneas se quedó en Cartago y se casó con Dido para siempre
+romana;heroes;en;dificil;verdadera;Hercules killed the giant Cacus, who had stolen his cattle
+romana;heroes;es;dificil;sin_pruebas;Rómulo tenía miedo a los caballos blancos
+romana;heroes;en;dificil;sin_pruebas;Aeneas spoke seven languages
+romana;heroes;es;dificil;fuentes_distintas;Rómulo desapareció en una tormenta y subió al cielo
+romana;heroes;en;dificil;fuentes_distintas;Tarpeia betrayed Rome because she wanted gold
+romana;criaturas;es;facil;verdadera;Una loba amamantó a Rómulo y Remo
+romana;criaturas;en;facil;falsa;Romulus and Remus were raised by a bear
+romana;criaturas;es;dificil;verdadera;Caco era un gigante que echaba fuego por la boca
+romana;criaturas;en;dificil;verdadera;Two sea serpents killed Laocoön and his sons
+romana;criaturas;es;dificil;falsa;Los lares eran monstruos marinos que hundían barcos
+romana;criaturas;en;dificil;sin_pruebas;The she-wolf that nursed Romulus was called Aurelia
+romana;criaturas;es;dificil;fuentes_distintas;La loba que crió a Rómulo y Remo era en realidad una mujer
+romana;parentescos;es;facil;verdadera;Rómulo y Remo eran hermanos gemelos
+romana;parentescos;en;facil;verdadera;Aeneas was the son of Venus and Anchises
+romana;parentescos;es;facil;falsa;Rómulo era hijo de Júpiter y Juno
+romana;parentescos;en;dificil;verdadera;Rhea Silvia was the mother of Romulus and Remus
+romana;parentescos;es;dificil;verdadera;Lavinia era hija del rey Latino
+romana;parentescos;en;dificil;falsa;Ascanius was the brother of Aeneas
+romana;parentescos;es;dificil;falsa;Dido era la hija de Eneas
+romana;parentescos;en;dificil;sin_pruebas;Remus had a daughter named Flavia
+romana;parentescos;es;dificil;fuentes_distintas;Ascanio era hijo de Eneas y Lavinia
+romana;parentescos;en;dificil;fuentes_distintas;Cupid was the son of Venus and Vulcan
+romana;muertes;es;facil;verdadera;Rómulo mató a Remo
+romana;muertes;en;facil;verdadera;Dido killed herself after Aeneas left Carthage
+romana;muertes;es;dificil;verdadera;Eneas mató a Turno
+romana;muertes;en;dificil;falsa;Turnus killed Aeneas in single combat
+romana;muertes;es;dificil;falsa;Lucrecia murió asesinada por su marido Colatino
+romana;muertes;en;dificil;verdadera;Anchises died in Sicily during the voyage of Aeneas
+romana;muertes;es;dificil;sin_pruebas;Numa Pompilio murió al caerse de un carro
+romana;muertes;en;dificil;fuentes_distintas;Remus was killed for jumping over the wall of Rome
+romana;muertes;es;dificil;fuentes_distintas;A Rómulo lo despedazaron los senadores
+romana;lugares;es;facil;verdadera;Dido era la reina de Cartago
+romana;lugares;en;facil;falsa;Aeneas came from the city of Sparta
+romana;lugares;es;dificil;verdadera;Eneas bajó al inframundo guiado por la Sibila de Cumas
+romana;lugares;en;dificil;verdadera;Romulus wanted to build the city on the Palatine Hill
+romana;lugares;es;dificil;falsa;Eneas llegó a Italia sin pasar por ningún otro lugar
+romana;lugares;en;dificil;falsa;Ascanius founded the city of Carthage
+romana;lugares;es;dificil;sin_pruebas;Eneas compró una casa junto al lago Nemi
+romana;lugares;en;dificil;fuentes_distintas;Rome was founded by a son of Aeneas
+romana;objetos;es;dificil;verdadera;Eneas necesitó una rama dorada para entrar en el inframundo
+romana;objetos;en;dificil;verdadera;Vulcan made a shield for Aeneas showing the future of Rome
+romana;objetos;es;dificil;falsa;El Paladio era una estatua de Marte
+romana;objetos;en;dificil;verdadera;The ancile was a shield that fell from heaven
+romana;objetos;es;dificil;sin_pruebas;El arado de Rómulo se fabricó con madera de cedro del Líbano
+nordica;dioses;es;facil;verdadera;Thor es el dios del trueno
+nordica;dioses;en;facil;verdadera;Odin gave up one eye to drink from the well of Mimir
+nordica;dioses;es;facil;falsa;Loki es el dios nórdico del trueno
+nordica;dioses;en;facil;falsa;Freyja is the goddess of winter and skiing
+nordica;dioses;es;dificil;verdadera;Tyr perdió una mano en la boca de Fenrir
+nordica;dioses;en;dificil;verdadera;Heimdall guards the bridge Bifrost
+nordica;dioses;es;dificil;verdadera;Odín se colgó nueve noches de un árbol para conocer las runas
+nordica;dioses;en;dificil;falsa;Bragi is the Norse god of the sea
+nordica;dioses;es;dificil;falsa;Heimdall perdió un ojo a cambio de sabiduría
+nordica;dioses;en;dificil;verdadera;Thor dressed as a bride to recover his hammer
+nordica;dioses;es;dificil;verdadera;Idun guarda las manzanas que mantienen jóvenes a los dioses
+nordica;dioses;en;facil;sin_pruebas;Thor was allergic to goat milk
+nordica;dioses;es;dificil;sin_pruebas;Odín escribía cartas a los reyes de Irlanda
+nordica;dioses;en;dificil;fuentes_distintas;Frigg and Freyja are the same goddess
+nordica;dioses;es;dificil;fuentes_distintas;Balder era un dios pacífico e inocente
+nordica;dioses;en;dificil;fuentes_distintas;Odin was a human king who came from Asia
+nordica;heroes;es;facil;verdadera;Sigurd mató al dragón Fafnir
+nordica;heroes;en;facil;falsa;Beowulf killed the dragon Fafnir
+nordica;heroes;es;dificil;verdadera;Sigurd entendió el lenguaje de los pájaros al probar la sangre de Fafnir
+nordica;heroes;en;dificil;verdadera;Sigmund pulled a sword out of a tree
+nordica;heroes;es;dificil;falsa;Sigurd se casó con Brynhild y vivieron juntos hasta la vejez
+nordica;heroes;en;dificil;falsa;Regin was the father of Sigurd
+nordica;heroes;es;dificil;verdadera;Ragnar Lodbrok murió en un foso de serpientes
+nordica;heroes;en;dificil;sin_pruebas;Sigurd won a chess tournament in Uppsala
+nordica;heroes;es;dificil;sin_pruebas;Sigmund tenía una granja con doce vacas rojas
+nordica;heroes;en;dificil;fuentes_distintas;Brynhild was a valkyrie punished by Odin
+nordica;criaturas;es;facil;verdadera;Sleipnir es un caballo de ocho patas
+nordica;criaturas;en;facil;verdadera;Jormungandr is a serpent that encircles the world
+nordica;criaturas;es;facil;falsa;Fenrir es un águila gigante
+nordica;criaturas;en;facil;falsa;Sleipnir is a horse with six legs that belongs to Thor
+nordica;criaturas;es;dificil;verdadera;La ardilla Ratatosk corre arriba y abajo por Yggdrasil
+nordica;criaturas;en;dificil;verdadera;Odin has two ravens called Huginn and Muninn
+nordica;criaturas;es;dificil;verdadera;Las valquirias eligen a los caídos en la batalla
+nordica;criaturas;en;dificil;falsa;Nidhogg is a goat that lives on the roof of Valhalla
+nordica;criaturas;es;dificil;falsa;Los cuervos de Odín se llaman Geri y Freki
+nordica;criaturas;en;dificil;sin_pruebas;Ratatosk buried his nuts under the hall of Freyr
+nordica;criaturas;es;facil;sin_pruebas;Fenrir le tenía miedo al agua
+nordica;criaturas;en;dificil;fuentes_distintas;The dwarves were made from the maggots in the flesh of Ymir
+nordica;parentescos;es;facil;verdadera;Balder es hijo de Odín y Frigg
+nordica;parentescos;en;facil;verdadera;Hel is the daughter of Loki
+nordica;parentescos;es;facil;falsa;Thor es hijo de Loki
+nordica;parentescos;en;facil;falsa;Loki is the son of Odin and Frigg
+nordica;parentescos;es;dificil;verdadera;Freyr y Freyja son hijos de Njörd
+nordica;parentescos;en;dificil;verdadera;Loki is the mother of Sleipnir
+nordica;parentescos;es;dificil;falsa;Sif es la esposa de Balder
+nordica;parentescos;en;dificil;falsa;Skadi was married to Heimdall
+nordica;parentescos;es;dificil;verdadera;Magni es hijo de Thor y de una giganta
+nordica;parentescos;en;dificil;verdadera;Heimdall was born of nine mothers
+nordica;parentescos;es;dificil;sin_pruebas;Heimdall tenía un primo llamado Ulfgar
+nordica;parentescos;en;dificil;sin_pruebas;Mimir had three daughters who were weavers
+nordica;parentescos;es;dificil;fuentes_distintas;Tyr es hijo del gigante Hymir
+nordica;parentescos;en;dificil;fuentes_distintas;Tyr is the son of Odin
+nordica;parentescos;es;dificil;fuentes_distintas;La madre de Thor es la Tierra
+nordica;muertes;es;facil;verdadera;Balder murió por una rama de muérdago
+nordica;muertes;en;facil;verdadera;Thor and the Midgard Serpent kill each other at Ragnarok
+nordica;muertes;es;facil;falsa;Odín muere en el Ragnarok a manos de Surt
+nordica;muertes;en;dificil;verdadera;Vidar avenges Odin by killing Fenrir
+nordica;muertes;es;dificil;verdadera;Loki y Heimdall se matan el uno al otro en el Ragnarok
+nordica;muertes;en;dificil;falsa;Freyr is killed by the wolf Fenrir at Ragnarok
+nordica;muertes;es;dificil;falsa;Nanna murió envenenada por Loki
+nordica;muertes;en;dificil;verdadera;Odin and his brothers killed the giant Ymir
+nordica;muertes;es;dificil;sin_pruebas;Bragi murió a los noventa años en una isla de pescadores
+nordica;muertes;en;dificil;fuentes_distintas;Baldr was killed by Hod with a sword
+nordica;muertes;es;dificil;fuentes_distintas;Sigurd fue asesinado mientras dormía en su cama
+nordica;lugares;es;facil;verdadera;El Valhalla es el salón de Odín
+nordica;lugares;en;facil;verdadera;Yggdrasil is the world tree
+nordica;lugares;es;facil;falsa;Asgard es el reino de los muertos
+nordica;lugares;en;dificil;verdadera;Hermod rode to Hel to ask for the return of Baldr
+nordica;lugares;es;dificil;verdadera;Thor viajó al castillo de Utgarda-Loki
+nordica;lugares;en;dificil;falsa;Njord loved living in the mountains and hated the sea
+nordica;lugares;es;dificil;falsa;Muspelheim es el reino del hielo y la niebla
+nordica;lugares;en;dificil;verdadera;Freyja receives half of those who die in battle in Folkvang
+nordica;lugares;es;dificil;sin_pruebas;En Asgard había un mercado de pescado los jueves
+nordica;lugares;en;dificil;sin_pruebas;The bridge Bifrost was repainted every spring
+nordica;lugares;es;dificil;verdadera;El puente Bifrost tiene tres colores
+nordica;objetos;es;facil;verdadera;El martillo de Thor se llama Mjölnir
+nordica;objetos;en;facil;falsa;Gungnir is the hammer of Thor
+nordica;objetos;es;dificil;verdadera;Los enanos fabricaron la lanza de Odín
+nordica;objetos;en;dificil;verdadera;The ribbon Gleipnir was made from the sound of a cat's footfall
+nordica;objetos;es;dificil;verdadera;Freyr entregó su espada para conseguir a Gerd
+nordica;objetos;en;dificil;falsa;Loki cut off the golden hair of Freyja and replaced it with silver
+nordica;objetos;es;dificil;falsa;Skidbladnir es el anillo mágico de Odín
+nordica;objetos;en;dificil;sin_pruebas;The mead of poetry tasted of blueberries
+nordica;objetos;es;dificil;verdadera;El barco Naglfar está hecho con uñas de muertos

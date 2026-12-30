@@ -22,5 +22,13 @@ venv/
 # Jupyter
 .ipynb_checkpoints/
 
+# Auxiliares de LaTeX
+docs/**/*.aux
+docs/**/*.log
+docs/**/*.nav
+docs/**/*.out
+docs/**/*.snm
+docs/**/*.toc
+
 # Claves y configuración local
 .env

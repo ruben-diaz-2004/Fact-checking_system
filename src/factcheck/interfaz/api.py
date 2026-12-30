@@ -10,6 +10,7 @@ Con el mapa de pruebas (factcheck mapa) hay además:
 
     GET  /             la pantalla
     POST /fragmentos   {"afirmacion": "..."}  ->  los fragmentos, con la postura que les da el LoRA
+    GET  /banco        las afirmaciones de ejemplo, sin ninguna respuesta
 """
 
 from pathlib import Path
@@ -20,6 +21,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
 from factcheck import __version__
+from factcheck.interfaz import banco
 from factcheck.llm import ErrorLLM
 from factcheck.verificacion import para_usuario
 
@@ -52,6 +54,10 @@ def crea_app(verificador, mapa=None):
         def fragmentos(peticion: Peticion):
             with turno:
                 return mapa.fragmentos(peticion.afirmacion)
+
+        @app.get("/banco")
+        def ejemplos():
+            return banco.para_pantalla()
 
         app.mount("/", StaticFiles(directory=WEB, html=True))       # al final: recoge todo lo que no es una ruta
 

@@ -258,6 +258,84 @@ async function comprueba(afirmacion) {
   }
 }
 
+// --- Banco de afirmaciones -------------------------------------------------------------------
+// Solo trae afirmaciones y categorías. Qué hay de cierto en ellas lo dice el sistema al comprobarlas
+
+const FILTROS = {
+  mitologia: ["Toda la mitología", { griega: "Griega", romana: "Romana", nordica: "Nórdica" }],
+  tema: ["Todos los temas", { dioses: "Dioses", heroes: "Héroes", criaturas: "Criaturas", parentescos: "Parentescos", muertes: "Muertes",
+    lugares: "Lugares y viajes", objetos: "Objetos" }],
+  idioma: ["Los dos idiomas", { es: "Español", en: "Inglés" }],
+  dificultad: ["Fáciles y difíciles", { facil: "Fáciles", dificil: "Difíciles" }],
+};
+let banco = [], ultimaAlAzar = null;
+
+const sinTildes = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+function elegidas() {
+  const palabras = sinTildes($("busca-banco").value).split(/\s+/).filter(Boolean);
+  return banco.filter((a) => Object.keys(FILTROS).every((c) => !$("filtro-" + c).value || a[c] === $("filtro-" + c).value) &&
+    palabras.every((p) => sinTildes(a.afirmacion).includes(p)));
+}
+
+function pintaBanco() {
+  const lista = elegidas();
+  $("cuantas").textContent = lista.length ? `${lista.length} de ${banco.length} afirmaciones. Pulsa una para comprobarla.` :
+    "Ninguna afirmación encaja. Prueba con otra palabra o quita algún filtro.";
+  $("lista-banco").replaceChildren(...lista.map((a) => {
+    const b = crea("button", "", a.afirmacion);
+    b.type = "button";
+    b.append(crea("span", "", ["mitologia", "tema", "idioma"].map((c) => FILTROS[c][1][a[c]]).join(" · ")));
+    b.onclick = () => { muestraBanco(false); comprueba(a.afirmacion); };
+    const li = crea("li");
+    li.append(b);
+    return li;
+  }));
+}
+
+function muestraBanco(abrir) {
+  $("banco").hidden = !abrir;
+  $("abre-banco").setAttribute("aria-expanded", abrir);
+  if (abrir) $("busca-banco").focus();
+}
+
+function alAzar() {
+  // Entre las que dejan los filtros, sin repetir la última. Si no queda ninguna, entre todas
+  if (!banco.length) return;      // aún no ha llegado
+  const lista = elegidas(), entre= lista.length ? lista : banco;
+  const nuevas = entre.filter((a) => a !== ultimaAlAzar), donde = nuevas.length ? nuevas : entre;
+  ultimaAlAzar = donde[Math.floor(Math.random() * donde.length)];
+  muestraBanco(false);
+  comprueba(ultimaAlAzar.afirmacion);
+}
+
+function limpiaFiltros() {
+  $("busca-banco").value = "";
+  for (const c of Object.keys(FILTROS)) $("filtro-" + c).value = "";
+  pintaBanco();
+}
+
+async function preparaBanco() {
+  for (const [campo, [todas, valores]] of Object.entries(FILTROS)) {
+    const s = $("filtro-" + campo);
+    for (const [valor, nombre] of [["", todas], ...Object.entries(valores)]) s.append(new Option(nombre, valor));
+    s.onchange = pintaBanco;
+  }
+  $("busca-banco").oninput = pintaBanco;
+  $("limpia-filtros").onclick = limpiaFiltros;
+  $("abre-banco").onclick = () => muestraBanco($("banco").hidden);
+  $("al-azar").onclick = alAzar;
+  try {
+    const r = await fetch("/banco");
+    if (!r.ok) throw new Error();
+    banco = await r.json();
+    $("abre-banco").textContent = `Explorar el banco (${banco.length} afirmaciones)`;
+    pintaBanco();
+  } catch {
+    $("abre-banco").hidden = $("al-azar").hidden = true;      // sin banco se puede seguir escribiendo a mano
+  }
+}
+
 // --- Arranque --------------------------------------------------------------------------------
 
 dibujaFondo();
@@ -269,9 +347,10 @@ EJEMPLOS.forEach((e) => {
   b.onclick = () => comprueba(e);
   $("ejemplos").append(b);
 });
+preparaBanco();
 $("formulario").onsubmit = (e) => { e.preventDefault(); comprueba($("afirmacion").value); };
 $("cerrar").onclick = cierra;
-addEventListener("keydown", (e) => { if (e.key === "Escape") cierra(); });
+addEventListener("keydown", (e) => { if (e.key === "Escape") { if (abierto) cierra(); else if (!$("banco").hidden) { muestraBanco(false); $("abre-banco").focus(); } } });
 // Un enlace del tipo /?q=Thor%20is%20the%20son%20of%20Odin comprueba la afirmación al abrirlo
 const inicial = new URLSearchParams(location.search).get("q");
 if (inicial) comprueba(inicial); else $("afirmacion").focus();

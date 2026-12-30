@@ -29,7 +29,7 @@ factcheck = "factcheck.interfaz.terminal:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-factcheck = ["interfaz/web/*"]
+factcheck = ["interfaz/web/*", "interfaz/banco.csv"]
 
 [tool.setuptools.dynamic]
 version = { attr = "factcheck.__version__" }

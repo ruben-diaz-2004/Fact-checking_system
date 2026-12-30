@@ -72,15 +72,40 @@ La API no tiene usuarios ni contraseña y solo escucha en el propio ordenador. E
 ### Mapa de pruebas (demostración)
 
 ```bash
-factcheck mapa          # y abrir http://127.0.0.1:8000
+source .venv/bin/activate
+pip install -r requirements-lora.txt    # solo la primera vez
+factcheck mapa                          # y abrir http://127.0.0.1:8000 (Ctrl+C para cerrarlo)
 ```
+
+**De qué depende.** No está todo en el repositorio:
+
+| Hace falta | Para qué | Si falta |
+|---|---|---|
+| El corpus indexado, en `data/processed/` | Buscar | No arranca |
+| La clave `UC3M_LLM_KEY` e internet | El veredicto de `qwen3:8b` | Salen los fragmentos, y solo hay veredicto para lo ya consultado |
+| GPU NVIDIA y el adaptador, en `data/processed/postura/lora/` | El color de los fragmentos | Salen sin color |
+| El modelo e5 ya descargado (lo descarga `factcheck busca` la primera vez) | Buscar | No arranca: el mapa no se conecta a Hugging Face |
+| Qwen3-1.7B ya descargado | El color de los fragmentos | Salen sin color |
+
+**Banco de afirmaciones.** «Explorar el banco» abre 261 ejemplos con buscador y filtros por mitología, tema, idioma y dificultad; «Una al azar»
+elige entre los que dejan los filtros. Están en `src/factcheck/interfaz/banco.csv`:
+
+| | Afirmaciones |
+|---|---|
+| Mitología | 112 griega, 65 romana, 84 nórdica |
+| Tema | 49 dioses, 41 héroes, 35 criaturas, 44 parentescos, 36 muertes, 33 lugares y viajes, 23 objetos |
+| Idioma | 136 en español, 125 en inglés |
+| Dificultad | 75 fáciles, 186 difíciles |
+| Pensadas como | 110 verdaderas, 72 falsas, 37 sin pruebas, 42 con fuentes que se contradicen |
+
+Es de demostración, no un conjunto de evaluación. La última fila es solo la intención al escribirlas: nadie la ha revisado y la pantalla no la recibe.
+El veredicto que se ve es siempre el del sistema.
 
 En el centro, la afirmación y el veredicto de `qwen3:8b`. Alrededor, los cinco fragmentos que ha leído: más cerca, mejor puesto en la búsqueda. Al pulsar uno salen su texto y su fuente.
 
 - **El color lo pone el LoRA** (apoya, contradice o no dice nada) y no cambia el veredicto. Si no coinciden, se avisa y se enseñan los dos.
 - **Si hay fragmentos a favor y en contra**, debajo sale la frase de cada versión. La frase es la más parecida a la afirmación según e5, copiada tal cual.
 - **Autor antiguo:** solo se da si el fragmento es de un texto antiguo, o si esa frase nombra a un autor o una obra. Si no, pone «sin fuente antigua identificada».
-- **Necesita** `pip install -r requirements-lora.txt`, una GPU NVIDIA y el adaptador en `data/processed/postura/lora/`. Sin el adaptador, los fragmentos salen sin color.
 - **Medido en una RTX 4050 de 6 GB** (30 de diciembre de 2026, diez afirmaciones): mediana de 2,5 segundos por consulta y máximo de 4,2, con tres veredictos que parecían venir de la caché. La gráfica quedó en 5,3 GB ocupados, contando lo que ya usaba Windows, así que conviene cerrar otros programas que la usen.
 - **Internet:** la búsqueda y el LoRA son locales, pero `qwen3:8b` está en el servidor de la universidad. Sin conexión solo hay veredicto para las afirmaciones ya consultadas, que quedan en la caché.
 
@@ -207,6 +232,8 @@ notebooks/    uso.ipynb (cómo usar el paquete) y los notebooks entregados en lo
 referencia/   notebooks de clase
 ```
 
+- [`docs/informe/informe.tex`](docs/informe/informe.tex): informe final. Se compila con `xelatex -output-directory=docs/informe docs/informe/informe.tex`.
+- [`docs/presentacion/`](docs/presentacion/): borrador de la presentación, que se compila igual, y [guion de la demostración](docs/presentacion/guion_demo.md).
 - [`docs/arquitectura.md`](docs/arquitectura.md): módulos, decisiones y de dónde viene cada pieza.
 - [`docs/corpus.md`](docs/corpus.md): fuentes, limpieza, formato de los datos, queries y licencias.
 - [`docs/comparacion.md`](docs/comparacion.md): LLM sin RAG, BM25, híbrida y preguntas.

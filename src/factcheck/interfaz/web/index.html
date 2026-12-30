@@ -15,8 +15,24 @@
            aria-label="Afirmación" placeholder="Escribe una afirmación sobre mitología, en español o en inglés">
     <button type="submit">Comprobar</button>
   </form>
-  <div id="ejemplos" aria-label="Ejemplos"></div>
+  <div id="ejemplos">
+    <button type="button" id="abre-banco" aria-expanded="false" aria-controls="banco">Explorar el banco de afirmaciones</button>
+    <button type="button" id="al-azar">Una al azar</button>
+  </div>
 </header>
+
+<section id="banco" aria-label="Banco de afirmaciones" hidden>
+  <div id="filtros">
+    <input id="busca-banco" type="search" autocomplete="off" aria-label="Buscar en el banco" placeholder="Buscar: Thor, lobo, Troy…">
+    <select id="filtro-mitologia" aria-label="Mitología"></select>
+    <select id="filtro-tema" aria-label="Tema"></select>
+    <select id="filtro-idioma" aria-label="Idioma"></select>
+    <select id="filtro-dificultad" aria-label="Dificultad"></select>
+    <button type="button" id="limpia-filtros">Quitar filtros</button>
+  </div>
+  <p id="cuantas" aria-live="polite"></p>
+  <ul id="lista-banco"></ul>
+</section>
 
 <main>
   <div id="marco">

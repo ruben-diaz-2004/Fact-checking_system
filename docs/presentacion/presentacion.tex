@@ -1,0 +1,123 @@
+% Borrador de la presentación. Se compila con: xelatex -output-directory=docs/presentacion docs/presentacion/presentacion.tex
+% El guion de la demostración está en docs/presentacion/guion_demo.md
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{fontspec}
+\usepackage{booktabs}
+\definecolor{tinta}{HTML}{221811}\definecolor{ocre}{HTML}{9A6410}\definecolor{azul}{HTML}{1F6F96}
+\setbeamercolor{normal text}{fg=tinta}\setbeamercolor{frametitle}{fg=ocre}\setbeamercolor{title}{fg=ocre}
+\setbeamercolor{structure}{fg=azul}
+\setbeamerfont{frametitle}{series=\bfseries,size=\Large}\setbeamerfont{title}{series=\bfseries}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}{\hfill\insertframenumber\hspace{4mm}\vspace{3mm}}
+\setlength{\leftmargini}{1.2em}
+\newcommand{\fila}[3]{#1 & #2\,\% & \textcolor{azul}{\rule{#3mm}{2.4mm}}\\}
+\title{Fact-checking de mitología griega, romana y nórdica con RAG}
+\subtitle{Proyecto final de Procesamiento del Lenguaje Natural}
+\date{Borrador}
+\begin{document}
+
+\begin{frame}\titlepage\end{frame}
+
+\begin{frame}{El problema}
+\textbf{¿Es verdad que Medusa fue decapitada por Perseo? ¿Y quién lo dice?}
+\bigskip
+\begin{itemize}
+\item Un LLM contesta con seguridad aunque no lo sepa, y no enseña de dónde lo saca.
+\item En los mitos hay además versiones distintas que se contradicen.
+\item Queremos un veredicto \textbf{con pruebas}: verdadero, falso o sin información.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Cómo funciona}
+\begin{enumerate}
+\item \textbf{Corpus propio:} 5.035 textos y 19.792 fragmentos. No consulta internet.
+\item \textbf{Búsqueda híbrida:} BM25 y e5 multilingüe, fundidos con RRF. Quedan 5 fragmentos.
+\item \textbf{qwen3:8b} copia la frase que lo prueba, da el veredicto y cita.
+\item \textbf{Sin frase de prueba no hay veredicto:} responde «sin información».
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Demostración: el mapa de pruebas}
+\begin{center}\Large\texttt{factcheck mapa}\end{center}
+\begin{itemize}
+\item En el centro, la afirmación y el veredicto de qwen3:8b.
+\item Alrededor, los cinco fragmentos leídos. Más cerca, mejor puesto en la búsqueda.
+\item El color lo pone nuestro LoRA: apoya, contradice o no dice nada. No cambia el veredicto.
+\item 261 afirmaciones para elegir, sin respuestas escritas.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Resultado con el test}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Sistema & Test (36) & Ajuste (250)\\\midrule
+\textbf{Híbrida + LLM (el sistema)} & \textbf{0,806} [0,667; 0,917] & 0,800\\
+BM25 + LLM & 0,778 [0,639; 0,917] & 0,744\\
+LLM sin RAG & 0,528 [0,361; 0,694] & 0,412\\
+Híbrida + preguntas (sin activar) & 0,806 [0,667; 0,917] & 0,832\\\bottomrule
+\end{tabular}
+\medskip
+\begin{itemize}
+\item \textbf{Buscar ayuda:} es la única diferencia que supera el ruido.
+\item No está demostrado que la híbrida mejore a BM25 en los veredictos.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{¿Cuánto nos podemos fiar del test?}
+\begin{itemize}
+\item Las etiquetas son \textbf{aproximadas}.
+\item Tres revisores automáticos a ciegas y una revisión manual \textbf{rápida} de 62 de 120.
+\item El acuerdo fue \textbf{bajo}: 11 de 20 en la muestra al azar.
+\item Se quitaron las discutidas, y eso puede hacerlo más fácil.
+\item Son 36 afirmaciones: cada una vale 2,8 puntos.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{En qué temas falla más}
+{\small
+\begin{tabular}{@{}lrl@{}}
+\fila{Muertes}{37}{37}
+\fila{Dioses: funciones y rasgos}{35}{35}
+\fila{Lugares y viajes}{30}{30}
+\fila{Textos, nombres y palabras}{21}{21}
+\fila{Parentescos y parejas}{15}{15}
+\fila{Culto, arte y arqueología}{13}{13}
+\fila{Objetos}{11}{11}
+\fila{Otros episodios}{18}{18}
+\fila{\textbf{Todas (50 de 250)}}{20}{20}
+\end{tabular}}
+
+\medskip
+{\small Orientativo: hay pocas afirmaciones por tema y los intervalos se solapan. Sin fallos en combates (11) y transformaciones (6), con muy
+pocos casos.}
+\end{frame}
+
+\begin{frame}{Extensión: un LoRA que lee la postura}
+\begin{itemize}
+\item Qwen3-1.7B ajustado en una gráfica de 6 GB con 3.314 pares automáticos.
+\item En 192 pares reales pasa de 0,255 a \textbf{0,800} de F1 macro.
+\item \textbf{No supera a qwen3:8b}, que llega a 0,868.
+\item Es más rápido: 0,8 segundos por cinco fragmentos frente a 10,3, en equipos distintos.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Conclusiones y limitaciones}
+\begin{columns}[T]
+\column{.48\textwidth}\textbf{Conclusiones}
+\begin{itemize}
+\item Con fuentes, el LLM acierta más: 0,806 frente a 0,528.
+\item Cada veredicto se puede comprobar.
+\item El LoRA aporta velocidad, no acierto.
+\end{itemize}
+\column{.48\textwidth}\textbf{Limitaciones}
+\begin{itemize}
+\item Test pequeño y con etiquetas aproximadas.
+\item Peor en español: 0,620 frente a 0,845 en el ajuste.
+\item No sabe responder «depende de la fuente».
+\item A veces pasa por alto un detalle cambiado.
+\end{itemize}
+\end{columns}
+\end{frame}
+
+\begin{frame}\begin{center}{\Huge\bfseries\textcolor{ocre}{¿Preguntas?}}\end{center}\end{frame}
+\end{document}
