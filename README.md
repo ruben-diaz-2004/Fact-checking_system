@@ -198,6 +198,7 @@ referencia/   notebooks de clase
 - [`docs/resultado_final.md`](docs/resultado_final.md): resultado con el test y qué se puede concluir.
 - [`docs/analisis_previo.md`](docs/analisis_previo.md): en qué falla el sistema, autoría de los fragmentos y propuesta de LoRA.
 - [`docs/lora.md`](docs/lora.md): extensión LoRA (¿el fragmento apoya, contradice o no dice nada?). Entrenado y evaluado: mejora mucho a Qwen3-1.7B, pero no supera a `qwen3:8b` (F1 macro de 0,800 frente a 0,868 en los pares reales); su ventaja es la velocidad.
+- [`docs/temas.md`](docs/temas.md): en qué temas falla más el sistema, con tabla y gráfico. Es orientativo: hay pocas afirmaciones por tema.
 - [`docs/conjunto_test.md`](docs/conjunto_test.md) y [`docs/viabilidad_test.md`](docs/viabilidad_test.md): cómo se hace el test, y qué dan FEVER y Wikidata.
 - [`MILESTONE_1.md`](MILESTONE_1.md), [`MILESTONE_2.md`](MILESTONE_2.md), `notebooks/hito1.ipynb` y `notebooks/hito2.ipynb`: lo entregado en los hitos. Se conservan como historial; los notebooks usan los scripts antiguos, que están en la rama `desarrollo`.
 
