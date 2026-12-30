@@ -13,6 +13,7 @@ from factcheck.verificacion.idioma import detecta_idioma
 from factcheck.verificacion.presentacion import TEXTOS, enlace
 
 MIN_PALABRAS = 4        # las frases más cortas no se eligen como la más cercana, salvo que no haya otra
+MAX_PALABRAS, TROZO = 70, 30
 
 # Nombre en el corpus (inglés) -> en español. Si una fuente moderna no nombra a ninguno, se dice que no consta.
 AUTORES = {
@@ -47,10 +48,11 @@ def _alternativas(nombres):
 
 _AUTOR = rf"(?P<autor>{_alternativas(AUTORES)})"
 _VERBO = (r"(?:says?|said|states?|stated|writes?|wrote|tells?|told|relates?|related|reports?|reported|calls?|called|makes?|made|"
-          r"mentions?|mentioned|describes?|described|names?|named|gives?|gave|claims?|claimed|records?|recorded|adds?|has)")
+          r"mentions?|mentioned|describes?|described|names?|named|gives?|gave|claims?|claimed|records?|recorded|adds?|has|"
+          r"derives?|derived|interprets?|interpreted|explains?|explained)")
 # No basta con que salga el nombre: tiene que presentarse como quien lo cuenta
 CITAS = [re.compile(p) for p in (
-    rf"\b(?i:according to|as told by|told by|by|in) (?:the \w+ (?:poet |author |writer |historian )?)?{_AUTOR}\b",
+    rf"\b(?i:according to|as told by|told by|attributed to|works? of|by|in) (?:the \w+ (?:poet |author |writer |historian )?)?{_AUTOR}\b",
     rf"\b{_AUTOR}(?:,[^,.;]{{1,40}},)? (?:also |only |even )?{_VERBO}\b",
     rf"\b{_AUTOR}(?:'s|’s|'|’)(?!\w)",
     rf"\({_AUTOR}\b")]
@@ -58,8 +60,18 @@ OBRA = re.compile(rf"\b(?P<obra>{_alternativas(OBRAS)})\b")
 
 
 def frases(texto):
-    """Las frases del fragmento, copiadas tal cual."""
-    return [f for f in re.split(r"(?<=[.!?;])\s+", texto) if f.strip()]
+    """
+    Las frases del fragmento, copiadas tal cual. Los subtítulos de YouTube no suelen llevar puntos: lo que pasa de
+    MAX_PALABRAS se parte en trozos de TROZO palabras.
+    """
+    salida = []
+    for frase in re.split(r"(?<=[.!?;])\s+", texto):
+        palabras = list(re.finditer(r"\S+", frase))
+        paso = TROZO if len(palabras) > MAX_PALABRAS else max(1, len(palabras))
+        for i in range(0, len(palabras), paso):
+            ultima = palabras[min(i + paso, len(palabras)) - 1]
+            salida.append(frase[palabras[i].start():ultima.end()])
+    return salida
 
 
 def frase_cercana(afirmacion, texto, parecido):

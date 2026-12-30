@@ -2,7 +2,7 @@
 :root {
   --fondo: #17120f; --panel: #241c17; --borde: #44372d; --texto: #f3eadb; --suave: #bfb09c;
   --hueso: #f1e6d0; --tinta: #221811; --ocre: #dca54c;
-  --apoya: #4cc7ab; --contradice: #ff7059; --nada: #a99d8d;
+  --apoya: #2a9fd0; --contradice: #f0593f; --nada: #8f8475;     /* azul y rojo: se distinguen también con daltonismo */
   --letra: "Segoe UI", system-ui, sans-serif; --letra-titulo: "Palatino Linotype", Palatino, Georgia, serif;
 }
 * { box-sizing: border-box; }
@@ -63,6 +63,9 @@ form button:hover { background: #ebba68; }
   font-size: 23px; font-weight: 700; transition: transform .15s; }
 .nodo button:hover .bola, .nodo.abierto .bola { transform: scale(1.18); }
 .nodo.citado .bola { box-shadow: 0 0 0 4px var(--fondo), 0 0 0 7px var(--ocre); }
+/* Lo que no dice nada va hueco, para que no dependa solo del color */
+.no_dice_nada .bola, .sin_color .bola, #leyenda .no_dice_nada i { background: var(--fondo); color: var(--suave); border: 3px solid var(--nada); }
+.nodo.no_dice_nada .dice, .nodo.sin_color .dice { color: var(--suave); }
 .rotulo { min-width: 0; font-size: 14px; line-height: 1.3; }
 .rotulo b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font: 600 17px/1.2 var(--letra-titulo); }
 .rotulo .dice { color: var(--color); font-weight: 600; }

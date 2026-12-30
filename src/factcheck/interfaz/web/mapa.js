@@ -5,7 +5,7 @@ const EJEMPLOS = [
   "Medusa fue decapitada por Perseo",
   "Thor is the son of Odin",
   "Afrodita es hija de Zeus y Dione",
-  "Atenea nació de la cabeza de Poseidón",
+  "Hefesto es hijo de Hera y no tiene padre",
   "Zeus's favourite food was roasted chestnuts",
 ];
 

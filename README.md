@@ -81,6 +81,7 @@ En el centro, la afirmación y el veredicto de `qwen3:8b`. Alrededor, los cinco 
 - **Si hay fragmentos a favor y en contra**, debajo sale la frase de cada versión. La frase es la más parecida a la afirmación según e5, copiada tal cual.
 - **Autor antiguo:** solo se da si el fragmento es de un texto antiguo, o si esa frase nombra a un autor o una obra. Si no, pone «sin fuente antigua identificada».
 - **Necesita** `pip install -r requirements-lora.txt`, una GPU NVIDIA y el adaptador en `data/processed/postura/lora/`. Sin el adaptador, los fragmentos salen sin color.
+- **Medido en una RTX 4050 de 6 GB** (30 de diciembre de 2026, diez afirmaciones): mediana de 2,5 segundos por consulta y máximo de 4,2, con tres veredictos que parecían venir de la caché. La gráfica quedó en 5,3 GB ocupados, contando lo que ya usaba Windows, así que conviene cerrar otros programas que la usen.
 - **Internet:** la búsqueda y el LoRA son locales, pero `qwen3:8b` está en el servidor de la universidad. Sin conexión solo hay veredicto para las afirmaciones ya consultadas, que quedan en la caché.
 
 **Configuración.** Todo lo ajustable está en [`configs/final.yaml`](configs/final.yaml): método de búsqueda, número de fragmentos, modelo, prompt y servidor. Para probar otra variante, se copia el archivo y se usa `factcheck --config configs/otra.yaml ...`.

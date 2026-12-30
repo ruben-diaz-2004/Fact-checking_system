@@ -7,7 +7,7 @@ from conftest import fragmento
 from fastapi.testclient import TestClient
 
 from factcheck.interfaz.api import WEB, crea_app
-from factcheck.interfaz.mapa import Mapa, frase_cercana, fuente_antigua, nombre_fuente
+from factcheck.interfaz.mapa import Mapa, frase_cercana, frases,fuente_antigua, nombre_fuente
 from factcheck.postura import APOYA, CONTRADICE, NADA
 
 BUENA = {"evidence": "Thor is the son of Odin", "verdict": "true", "explanation": "It says so.", "citations": [1]}
@@ -72,7 +72,15 @@ def test_frase_cercana_es_copia_literal():
     assert frase_cercana("Thor", "Thor.", palabras_comunes) == "Thor."
 
 
+def test_los_subtitulos_sin_puntos_se_parten_sin_cambiar_el_texto():
+    texto = " ".join(f"palabra{i}" for i in range(100))
+    trozos = frases(texto)
+    assert [len(t.split()) for t in trozos] == [30, 30, 30, 10] and " ".join(trozos) == texto
+    assert frases("Una frase. Otra más.") == ["Una frase.", "Otra más."] and frases("") == []
+
+
 @pytest.mark.parametrize("frase, nombres", [
+    ("Hesiod interpreted her name as risen from the foam.", ["Hesíodo"]),
     ("According to Hesiod, Horkos was the son of Eris.", ["Hesíodo"]),
     ("Pausanias says that he was born in Thebes.", ["Pausanias"]),
     ("In Homer's Iliad she is the daughter of Dione.", ["Homero", "Ilíada"]),
